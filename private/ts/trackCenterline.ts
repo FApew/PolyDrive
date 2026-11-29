@@ -34,10 +34,9 @@ export function genTrackCenterline(seed: number, dimension: number): Centerline 
 
     if (points.length < segments.length) throw new Error("trackGenFailed")
 
-    const poses = points.map((point: Point) => {return point.pose})
-    const modeNodes = getModeNodes(points, poses)
+    const modeNodes = getModeNodes(points)
 
-    const centerline: Centerline = {points, poses, modeNodes}
+    const centerline: Centerline = {points, poses: undefined, modeNodes}
     return centerline
 }
 
@@ -387,7 +386,7 @@ function getPoints(random: () => number, dimension: number, segments: Segment[])
 //!FUNCTION
 
 //fun - getModeNodes()
-function getModeNodes(points: Point[], poses: THREE.Vector3[]): ModeNodes {
+function getModeNodes(points: Point[]): ModeNodes {
     const current = {idx: 0, mode: points[0]!.mode}
 
     const modeNodes: ModeNodes = {
@@ -397,7 +396,7 @@ function getModeNodes(points: Point[], poses: THREE.Vector3[]): ModeNodes {
     }
     
     const curve = new THREE.CatmullRomCurve3(
-        poses,
+        points.map((point) => {return point.pose}),
         true,
         "centripetal",
         0

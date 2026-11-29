@@ -1,8 +1,10 @@
 import * as THREE from "three"
+import { createNoise2D } from "simplex-noise"
 import type { TrackData } from "../../shared/types"
 
 import { config } from "./config"
 import { genTrackCenterline } from "./trackCenterline"
+import { getCenterlineHeight } from "./trackHeightmap"
 const cfg = config.track
 
 //FUNCTION - genTrack()
@@ -10,15 +12,10 @@ export function genTrack(random: () => number, dimension: number, seed: number):
 
     const centerline = genTrackCenterline(seed, dimension)
 
-    const curve = new THREE.CatmullRomCurve3(
-        centerline.poses,
-        true,
-        "centripetal",
-        0
-    )
+    centerline.poses = getCenterlineHeight(random, centerline)
 
     const trackData: TrackData = {
-        poses: curve.getPoints(cfg.centerline_samples),
+        poses: centerline.poses,
         modeNodes: centerline.modeNodes
     }
 

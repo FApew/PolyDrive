@@ -14,9 +14,11 @@ export type Segment = {weight: number, mode: Mode}
 export type Mode = "casual" | "rally" | "f1" | "touring" | "hillclimb" | "drift" | "karting"
 export type ModeNodes = {points: number[], turns: number[], modes: Mode[]}
 
+export type NoiseConfig = {freq: number, ampl: number}
+
 export type Centerline = {
     points: Point[],
-    poses: THREE.Vector3[],
+    poses: THREE.Vector3[] | undefined,
     modeNodes: ModeNodes
 }
 
@@ -49,7 +51,8 @@ export type TrackTune = {
     middle_cross_chance: number,
     middle_cross_distance: number,
     anchor_distance: Range,
-    curve_angle: Range
+    curve_angle: Range,
+    noise_config: NoiseConfig
 }
 
 //!SECTION

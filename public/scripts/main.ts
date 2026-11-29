@@ -55,7 +55,7 @@ socket.on("Init", async () => {
         loadingScreen.classList.remove("selected")
     }
 
-    //changeReadyState(true)
+    changeReadyState(true)
 
     async function inLobby(): Promise<void> {
         await lobbyInit()
@@ -126,7 +126,7 @@ function debugShowCenterline(poses: THREE.Vector3[], scene: THREE.Scene): void {
     const geometry = new THREE.BufferGeometry().setFromPoints(poses)
     const material = new THREE.LineBasicMaterial({ color: 0xffffff })
 
-    const line = new THREE.Line(geometry, material)
+    const line = new THREE.LineLoop(geometry, material)
     line.name = "Centerline"
 
     scene.add(line)

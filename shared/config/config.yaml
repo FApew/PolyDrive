@@ -13,7 +13,7 @@ game:
   starting_timer: 3
 
 terrain:
-  size: {min: 900, max: 1300}
+  size: {min: 1200, max: 1700}
   mesh_main_density: 0.15
 
   main_frequency: 0.05
@@ -97,6 +97,8 @@ track:
   border: 0.2
   center: 0.3
 
+  heightmap_smoothness: 100
+
   max_tries: 10
 
   casual: 
@@ -114,6 +116,8 @@ track:
 
     curve_angle: {min: 50, max: 160}
 
+    noise_config: {freq: 300, ampl: 4}
+
   f1: 
     segment_weight: 3
 
@@ -128,6 +132,8 @@ track:
     anchor_distance: {min: 20, max: 400}
 
     curve_angle: {min: 65, max: 160}
+
+    noise_config: {freq: 300, ampl: 4}
 
   rally: 
     segment_weight: 1
@@ -144,6 +150,8 @@ track:
 
     curve_angle: {min: 40, max: 100}
 
+    noise_config: {freq: 100, ampl: 6}
+
   touring: 
     segment_weight: 2
 
@@ -158,6 +166,8 @@ track:
     anchor_distance: {min: 20, max: 400}
 
     curve_angle: {min: 65, max: 160}
+
+    noise_config: {freq: 300, ampl: 5}
 
   hillclimb: 
     segment_weight: 2
@@ -174,6 +184,8 @@ track:
 
     curve_angle: {min: 25, max: 90}
 
+    noise_config: {freq: 400, ampl: 100}
+
   drift: 
     segment_weight: 2
 
@@ -189,6 +201,8 @@ track:
 
     curve_angle: {min: 70, max: 160}
 
+    noise_config: {freq: 300, ampl: 5}
+
   karting: 
     segment_weight: 1
 
@@ -203,6 +217,8 @@ track:
     anchor_distance: {min: 20, max: 200}
 
     curve_angle: {min: 50, max: 100}
+
+    noise_config: {freq: 300, ampl: 3}
 
 settings:
   main_volume: 
@@ -247,5 +263,5 @@ debug:
   #rally f1 1793465885320
   #fanculopista 1793725529202
   #testa 1793725554231
-  debug_seed: 1793993329200
-  lock_seed: false
+  debug_seed: 1795958289911
+  lock_seed: true

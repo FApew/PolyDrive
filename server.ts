@@ -137,7 +137,7 @@ async function initStartTimer(room: Room): Promise<void> {
     io.to(playerIDsList).emit("initStartTimer")
 
     for (let i = config.game.starting_timer - 1; i >= 0; i--) {
-        await new Promise((res) => {setTimeout(res, 1000)})
+        await new Promise((res) => {setTimeout(res, 1)})
 
         if ((room.state as Room["state"]) == "lobby") return
 
@@ -167,7 +167,9 @@ async function timerFinished(room: Room): Promise<void> {
     await new Promise((res) => {setTimeout(res, 5)})
     const pt = Date.now()
 
-    const manifest = getWorldManifest(room.code)
+    //1795885850830
+    const seed = config.debug.lock_seed ? config.debug.debug_seed : Date.now()
+    const manifest = getWorldManifest(room.code, seed)
     room.manifest = manifest
 
     await new Promise((res) => {setTimeout(res, 5)})
@@ -184,11 +186,6 @@ async function timerFinished(room: Room): Promise<void> {
 //fun - generateWorldManifest()
 function getWorldManifest(code: string, seed: number = Date.now()): WorldManifest {
     return createWorld(code, seed)
-}
-
-//fun - destroyWorld()
-function DestroyWorld(code: string): void {
-    destroyWorld(code)
 }
 
 //SECTION IO Handler

@@ -9,7 +9,6 @@ export class EngineAudio {
 
     private listener: THREE.AudioListener
     private mesh: THREE.Group
-    private model: CarModelName
 
     private engine: EngineSound | null = null
     private audio: THREE.PositionalAudio | null = null
@@ -43,7 +42,6 @@ export class EngineAudio {
     ) {
         this.listener = listener
         this.mesh = mesh
-        this.model = model
 
         this.transmission = options.transmission ?? "manual"
 

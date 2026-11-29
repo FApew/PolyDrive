@@ -16,7 +16,7 @@
   "main": "server.ts",
   "scripts": {
     "dev": "npx vite --host",
-    "server": "nodemon --watch server.ts --watch shared --watch private --exec tsx server.ts",
+    "server": "nodemon --watch server.ts --watch shared --watch private --ext ts,js,json,yaml,yml --exec tsx server.ts",
     "tunnel": "cloudflared tunnel --url https://localhost:5173",
     "build": "vite build",
     "start": "tsx server.ts"

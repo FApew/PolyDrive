@@ -83,6 +83,8 @@ export type GameConfig = {
         border: number
         center: number
 
+        heightmap_smoothness: number
+
         max_tries: number
 
         casual: TrackTune
