@@ -16,6 +16,8 @@ const modes: Mode[] = [
     "karting"
 ]
 
+export let debugPoints: Point[], debugSegments: Segment[]
+
 //fun - genTrackCenterline()
 export function genTrackCenterline(seed: number, dimension: number): Centerline {
     let segments: Segment[]
@@ -32,7 +34,8 @@ export function genTrackCenterline(seed: number, dimension: number): Centerline 
         newSeed++
     } while (points.length < segments.length)
 
-    if (points.length < segments.length) throw new Error("trackGenFailed")
+    debugPoints = points
+    debugSegments = segments
 
     const modeNodes = getModeNodes(points)
 
@@ -391,7 +394,6 @@ function getModeNodes(points: Point[]): ModeNodes {
 
     const modeNodes: ModeNodes = {
         points: [0],
-        turns: [0],
         modes: [current.mode]
     }
     
@@ -414,7 +416,6 @@ function getModeNodes(points: Point[]): ModeNodes {
 
             if (points[current.idx - 1]!.mode != current.mode) {
                 modeNodes.points.push(idx)
-                modeNodes.turns.push(current.idx)
                 modeNodes.modes.push(current.mode)
             }
 

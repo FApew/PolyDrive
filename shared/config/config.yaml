@@ -79,12 +79,10 @@ car:
       maxSuspensionTravel: 0.2
       engineForce: 6000
 
-
 track:
   centerline_samples: 1000
 
-  turn_size: 8
-  inner_turn_distance: {min: 3, max: 8}
+  turn_size: {min: 3, max: 8}
   turn_smoothness: 18
 
   segments: {min: 8, max: 20}
@@ -97,7 +95,9 @@ track:
   border: 0.2
   center: 0.3
 
+  max_tilt: 0.1
   heightmap_smoothness: 100
+  slope: {rate: 0.15, radius: 15}
 
   max_tries: 10
 
@@ -146,11 +146,11 @@ track:
     middle_cross_chance: .1
     middle_cross_distance: 0.2
 
-    anchor_distance: {min: 20, max: 400}
+    anchor_distance: {min: 30, max: 400}
 
     curve_angle: {min: 40, max: 100}
 
-    noise_config: {freq: 100, ampl: 6}
+    noise_config: {freq: 40, ampl: 3}
 
   touring: 
     segment_weight: 2
@@ -184,7 +184,7 @@ track:
 
     curve_angle: {min: 25, max: 90}
 
-    noise_config: {freq: 400, ampl: 100}
+    noise_config: {freq: 1000, ampl: 100}
 
   drift: 
     segment_weight: 2
@@ -229,19 +229,19 @@ settings:
     default: 20
 
 debug:
+  insta_ready: false
+
   show_cannon_debugger: false
 
   show_segments: false
 
   show_points: false
 
-  show_floating_centerline: false
+  show_centerline: true
 
-  show_centerline: false
-
-  show_side_lines: false
+  show_side_lines: true
   
-  show_pivots: false
+  show_pivots: true
 
   show_turn_lines: false
 
@@ -257,11 +257,10 @@ debug:
 
   camera_follow: false
 
-  #fantasma 1793348070504
-  #manina 1793267393471
-  #cannone 1793725282113
-  #rally f1 1793465885320
-  #fanculopista 1793725529202
-  #testa 1793725554231
+  #downhill 1795964751228
+  #uphill 1795958289911
+  #testing 1795964859558
+  #horse 20022007
+  #midMount 1796061338593
   debug_seed: 1795958289911
   lock_seed: true

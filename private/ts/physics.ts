@@ -1,10 +1,11 @@
 import RAPIER from "@dimforge/rapier3d-compat"
 import alea from "alea"
 
-import type { TerrainData, TrackData, WorldManifest } from "../../shared/types"
+import type { Debug, TerrainData, TrackData, WorldManifest } from "../../shared/types"
 
 import { genTrack } from "./track"
 import { genTerrain } from "./terrain"
+import { getDebugs } from "./debug"
 
 import { config } from "./config"
 
@@ -21,6 +22,8 @@ class RoomWorld {
 
     world: RAPIER.World
     dimension: number
+
+    debug: Debug
 
     random: () => number
 
@@ -41,6 +44,8 @@ class RoomWorld {
 
         this.track = genTrack(this.random, this.dimension, seed)
         this.terrain = genTerrain(this.random)
+
+        this.debug = getDebugs()
     }
 
     dispose(): void {
@@ -58,7 +63,8 @@ export function createWorld(id: string, seed: number): WorldManifest {
         id, seed,
         terrain: roomWorld.terrain,
         track: roomWorld.track,
-        objects: []
+        objects: [],
+        debug: roomWorld.debug
     }
 
     return manifest

@@ -16,6 +16,8 @@ export type GameConfig = {
     }
 
     debug: {
+        insta_ready: boolean
+        
         show_cannon_debugger: boolean
 
         show_segments: boolean
@@ -70,8 +72,7 @@ export type GameConfig = {
     track: {
         centerline_samples: number
 
-        turn_size: number
-        inner_turn_distance: Range
+        turn_size: Range
         turn_smoothness: number
 
         segments: Range
@@ -83,7 +84,9 @@ export type GameConfig = {
         border: number
         center: number
 
+        max_tilt: number
         heightmap_smoothness: number
+        slope: {rate: number, radius: number}
 
         max_tries: number
 

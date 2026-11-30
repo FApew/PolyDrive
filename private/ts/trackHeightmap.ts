@@ -23,87 +23,39 @@ export function getCenterlineHeight(
     let poses = curve.getPoints(cfg.centerline_samples)
     poses.pop()
 
+    const ZEDONG = 0.6
+
     //note - Original Heightmap
-    poses = poses.map((pose, idx) => {
-        const mode = getMode(idx, centerline.modeNodes)
-        const currentCfg = cfg[mode].noise_config
+    const samples: number[] = []
+    samples[0] = 0
+    for (let i = 1; i < poses.length; i++) {
+        samples[i] = samples[i - 1]! + poses[i]!.distanceTo(poses[i - 1]!)
+    }
+    const circ = samples[poses.length - 1]! + poses[poses.length - 1]!.distanceTo(poses[0]!)
 
-        const y = noise(idx / currentCfg.freq, 0) * currentCfg.ampl
+    const rawH: number[] = []
+    for (let i = 0; i < poses.length; i++) {
+        const mode = getMode(i, centerline.modeNodes)
 
-        return new THREE.Vector3(pose.x, y, pose.z)
-    })
-    const originalH = poses.map(p => p.y)
+        const theta = (2 * Math.PI * samples[i]!) / circ
+        const r = circ / (2 * Math.PI * cfg[mode].noise_config.freq)   // keeps feature size ≈ freq
 
-    centerline.modeNodes.points.forEach(point => {
+        rawH[i] = noise(Math.cos(theta) * r, Math.sin(theta) * r) * cfg[mode].noise_config.ampl
+    }
 
-        // Find smoothing interval around the boundary
-        let bot = point, top = point
+    let targetH = blur(rawH, 40)
 
-        let dist = 0
-        while (dist < cfg.heightmap_smoothness) {
-            const next = wrap(bot - 1)
-            dist += xzDistance(bot, next)
-            bot = next
+    const limH: number[] = []
+    let prev = targetH[0]!
+    for (let i = 0; i < 2 * poses.length; i++) {
+        
+        prev += THREE.MathUtils.clamp(targetH[wrap(i)]! - prev, -ZEDONG, ZEDONG)
+        if (i >= poses.length) limH[wrap(i)] = prev
+    }
 
-            if (dist > config.terrain.size.max) return
-        }
+    let currentH = blur(limH, 10)
 
-        dist = 0
-        while (dist < cfg.heightmap_smoothness) {
-            const next = wrap(top + 1)
-            dist += xzDistance(top, next)
-            top = next
-
-            if (dist > config.terrain.size.max) return
-        }
-
-        const idxArr: number[] = []
-        let idx = bot
-
-        do {
-            idxArr.push(idx)
-
-            if (idx != top) idx = wrap(idx + 1)
-        } while (idx != top)
-
-        const botY = originalH[bot]!
-        const topY = originalH[top]!
-
-        const startD = getDerivative(bot)
-        const endD = getDerivative(top)
-
-        const distances = [0]
-
-        for (let i = 1; i < idxArr.length; i++) {
-            const prev = idxArr[i - 1]!
-            const curr = idxArr[i]!
-
-            distances.push(
-                distances[i - 1]! + xzDistance(prev, curr)
-            )
-        }
-
-        const length = distances[distances.length - 1]!
-
-        if (length < 1e-8) return
-
-        for (let i = 0; i < idxArr.length; i++) {
-            const t = distances[i]! / length
-            const sample = idxArr[i]!
-
-            const y = hermite(
-                botY,
-                topY,
-                startD * length,
-                endD * length,
-                t
-            )
-
-            poses[sample]!.setY(y)
-        }
-    })
-
-    return poses
+    return poses.map((pose, idx) => new THREE.Vector3(pose.x, currentH[idx]!, pose.z))
 
     //fun - getMode()
     function getMode(idx: number, modeNodes: ModeNodes): Mode {
@@ -119,55 +71,20 @@ export function getCenterlineHeight(
         return modeNodes.modes[bot]!
     }
 
-    //fun - xzDistance()
-    function xzDistance(a: number, b: number): number {
-        const dx = poses[a]!.x - poses[b]!.x
-        const dz = poses[a]!.z - poses[b]!.z
-        return Math.sqrt(dx * dx + dz * dz)
-    }
-
     //fun - wrap()
     function wrap(i: number): number {
         return ((i % poses.length) + poses.length) % poses.length
     }
 
-    //fun - getDerivative()
-    function getDerivative(idx: number): number {
-        const prev = wrap(idx - 1)
-        const next = wrap(idx + 1)
-
-        const h0 = xzDistance(prev, idx)
-        const h1 = xzDistance(idx, next)
-
-        const y0 = originalH[prev]!
-        const y1 = originalH[idx]!
-        const y2 = originalH[next]!
-
-        if (h0 < 1e-8 || h1 < 1e-8) return 0
-
-        return (
-            -h1 / (h0 * (h0 + h1)) * y0 +
-            (h1 - h0) / (h0 * h1) * y1 +
-            h0 / (h1 * (h0 + h1)) * y2
-        )
-    }
-
-    //fun - hermite()
-    function hermite(
-        y0: number, y1: number,
-        m0: number, m1: number,
-        t: number
-    ): number {
-
-        const t2 = t * t
-        const t3 = t2 * t
-
-        return (
-            (2 * t3 - 3 * t2 + 1) * y0 +
-            (t3 - 2 * t2 + t) * m0 +
-            (-2 * t3 + 3 * t2) * y1 +
-            (t3 - t2) * m1
-        )
+    //fun - blur()
+    function blur(src: number[], radius: number): number[] {
+        const out: number[] = []
+        for (let i = 0; i < poses.length; i++) {
+            let sum = 0
+            for (let k = -radius; k <= radius; k++) sum += src[wrap(i + k)]!
+            out[i] = sum / (2 * radius + 1)
+        }
+        return out
     }
 }
 //!FUNCTION

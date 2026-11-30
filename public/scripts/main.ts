@@ -1,5 +1,5 @@
 import * as THREE from "three"
-import type { RoomState, WorldManifest } from "../../shared/types";
+import type { Mode, Point, RoomState, Segment, Sidelines, WorldManifest } from "../../shared/types";
 
 import { params, socket, updateUrl, scene } from "./runtime"
 
@@ -7,6 +7,7 @@ import { config } from "../../shared/YAMLConfigs"
 import { updateInfos, closeSideBar } from "./UI"
 import {lobbyInit, isLobbyCode, isLobbyJoinable, joinLobby, clearLobby} from "./lobby"
 import { gameSceneInit } from "./game";
+import { debugShowPoints, debugShowSegments, debugShowCenterline, debugShowSidelines, debugShowPivots } from "./debug";
 
 import { changeReadyState } from "./lobby"
 
@@ -55,7 +56,7 @@ socket.on("Init", async () => {
         loadingScreen.classList.remove("selected")
     }
 
-    changeReadyState(true)
+    if (config.debug.insta_ready) changeReadyState(true)
 
     async function inLobby(): Promise<void> {
         await lobbyInit()
@@ -105,8 +106,52 @@ socket.on("gameRoomLoadingDone", (manifest: WorldManifest) => {
     gameSceneInit()
     
     console.log(manifest)
-    debugShowCenterline(manifest.track.poses, scene)
 
+    const centerlinePoses: THREE.Vector3[] = manifest.track.centerlinePoses.map((pose) => {
+        return new THREE.Vector3(pose.x, pose.y, pose.z)
+    })
+
+    const sidelines: Sidelines = {
+        left: manifest.track.sidelines.left.map((p: THREE.Vector3) => new THREE.Vector3(p.x, p.y, p.z)),
+        right: manifest.track.sidelines.right.map((p: THREE.Vector3) => new THREE.Vector3(p.x, p.y, p.z))
+    }
+
+    if (config.debug.show_centerline) debugShowCenterline(centerlinePoses, scene)
+    if (config.debug.show_side_lines) debugShowSidelines(sidelines, scene)
+
+    //note - debugShowPoints
+    if (config.debug.show_points) {
+        const debugPoints: Point[] = manifest.debug.trackPoints.map((point): Point => {
+            return {
+                mode: point.mode as Mode,
+                pose: new THREE.Vector3(point.pose.x, point.pose.y, point.pose.z)
+            }
+        })
+
+        debugShowPoints(debugPoints, centerlinePoses, scene)
+    }
+
+    //note - debugShowSegments
+    if (config.debug.show_segments) {
+        const debugSegments: Segment[] = manifest.debug.trackSegments.map((segment) => {
+            return {
+                weight: segment.weight as number,
+                mode: segment.mode as Mode
+            }
+        })
+
+        debugShowSegments(debugSegments, manifest.track.size, scene)
+    }
+
+    //note - debugShowPivots
+    if (config.debug.show_pivots) {
+        const debugPivots: THREE.Vector3[] = manifest.debug.trackPivots.map((pivot) => {
+            return new THREE.Vector3(pivot.x, pivot.y, pivot.z)
+        })
+
+        debugShowPivots(debugPivots, centerlinePoses, scene)
+    }
+    
     loadingScreen.classList.remove("selected")
 })
 
@@ -114,22 +159,6 @@ socket.on("gameRoomLoadingDone", (manifest: WorldManifest) => {
 async function getRoomState(code: string): Promise<RoomState> {
     const res = await socket.emitWithAck("getRoomState", code)
     return res
-}
-
-//!SECTION
-
-//SECTION - DebugFun
-
-//debugFun - debugShowCenterline()
-function debugShowCenterline(poses: THREE.Vector3[], scene: THREE.Scene): void {
-
-    const geometry = new THREE.BufferGeometry().setFromPoints(poses)
-    const material = new THREE.LineBasicMaterial({ color: 0xffffff })
-
-    const line = new THREE.LineLoop(geometry, material)
-    line.name = "Centerline"
-
-    scene.add(line)
 }
 
 //!SECTION

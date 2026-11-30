@@ -12,7 +12,7 @@ export type PolarPoint = {r: number, theta: number, idx: number, mode: Mode}
 export type Segment = {weight: number, mode: Mode}
 
 export type Mode = "casual" | "rally" | "f1" | "touring" | "hillclimb" | "drift" | "karting"
-export type ModeNodes = {points: number[], turns: number[], modes: Mode[]}
+export type ModeNodes = {points: number[], modes: Mode[]}
 
 export type NoiseConfig = {freq: number, ampl: number}
 
@@ -26,13 +26,13 @@ export type Pivot = {pivot: THREE.Vector3, idx: number, lr: "left" | "right"}
 
 export type NearTurn = {
     l: THREE.Vector3[][],
-    r: THREE.Vector3[][],
-    pivots: Pivot[],
+    r: THREE.Vector3[][]
+    /*pivots: Pivot[],
     idx: number,
-    inTurn: boolean
+    inTurn: boolean*/
 }
 
-export type SideLines = {
+export type Sidelines = {
     left: THREE.Vector3[],
     right: THREE.Vector3[]
 }
@@ -69,7 +69,9 @@ export type TerrainData = undefined/*{
 }*/
 
 export type TrackData = {
-    poses: THREE.Vector3[]
+    size: number
+    centerlinePoses: THREE.Vector3[],
+    sidelines: Sidelines,
     modeNodes: ModeNodes
 }
 
@@ -83,6 +85,12 @@ export type WorldObject = {
     scale: THREE.Vector3
 }
 
+export type Debug = {
+    trackPoints: Point[],
+    trackSegments: Segment[],
+    trackPivots: THREE.Vector3[]
+}
+
 export type WorldManifest = {
     id: string,
     seed: number,
@@ -90,6 +98,8 @@ export type WorldManifest = {
     terrain: TerrainData,
     track: TrackData,
     objects: WorldObject[]
+
+    debug: Debug
 }
 
 //!SECTION
