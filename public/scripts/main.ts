@@ -1,13 +1,13 @@
 import * as THREE from "three"
-import type { Mode, Point, RoomState, Segment, Sidelines, WorldManifest } from "../../shared/types";
+import type { Mode, Point, RoomState, Segment, Sidelines, WorldManifest } from "../../shared/types"
 
 import { params, socket, updateUrl, scene } from "./runtime"
 
 import { config } from "../../shared/YAMLConfigs"
 import { updateInfos, closeSideBar } from "./UI"
 import {lobbyInit, isLobbyCode, isLobbyJoinable, joinLobby, clearLobby} from "./lobby"
-import { gameSceneInit } from "./game";
-import { debugShowPoints, debugShowSegments, debugShowCenterline, debugShowSidelines, debugShowPivots } from "./debug";
+import { gameSceneInit } from "./game"
+import { debugShowPoints, debugShowSegments, debugShowCenterline, debugShowSidelines, debugShowPivots } from "./debug"
 
 import { changeReadyState } from "./lobby"
 

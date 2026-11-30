@@ -1,4 +1,4 @@
-import type { CarModelName } from "../../shared/types";
+import type { CarModelName } from "../../shared/types"
 
 export const modelList: CarModelName[] = ["giulia", "f40", "targa4s"]
 

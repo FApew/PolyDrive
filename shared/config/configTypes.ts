@@ -1,4 +1,3 @@
-import type { Car } from "../../private/temp/tempPhysics"
 import type { Range, CarModel, CarTune, TrackTune, Settings } from "../types"
 
 export type GameConfig = {

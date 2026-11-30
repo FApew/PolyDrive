@@ -25,7 +25,7 @@ export function debugShowPoints(points: Point[], centerline: THREE.Vector3[], sc
 
 //debugFun - debugShowSegments()
 export function debugShowSegments(segments: Segment[], dim: number, scene: THREE.Scene): void {
-    const m = new THREE.LineBasicMaterial({ color: 0x0000ff });
+    const m = new THREE.LineBasicMaterial({ color: 0x0000ff })
     
     segments.forEach((point, idx) => {
         const g = new THREE.BufferGeometry().setFromPoints(
@@ -46,7 +46,7 @@ export function debugShowSegments(segments: Segment[], dim: number, scene: THREE
             const MODES = ["casual", "f1", "rally", "touring", "hillclimb", "drift", "karting"]
             color = COLORLIST[MODES.indexOf(point.mode)]!
         }
-        const m = new THREE.MeshBasicMaterial({ color });
+        const m = new THREE.MeshBasicMaterial({ color })
 
         const line = new THREE.Line(g, m)
         scene.add(line)

@@ -130,7 +130,7 @@ function checkReadyState(lobby: Room): void {
 
 //fun - initStartTimer()
 async function initStartTimer(room: Room): Promise<void> {
-    room.state = "starting";
+    room.state = "starting"
     const playerIDsList = room.playerList.map((obj) => {return obj.id!})
 
     //socket_Out - initStartTimer
@@ -150,7 +150,7 @@ async function initStartTimer(room: Room): Promise<void> {
 
 //fun - abortStartTimer()
 function abortStartTimer(lobby: Room): void {
-    lobby.state = "lobby";
+    lobby.state = "lobby"
     const playerIDsList = lobby.playerList.map((obj) => {return obj.id!})
 
     //socket_Out - abortStartTimer

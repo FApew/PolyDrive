@@ -205,7 +205,7 @@ async function updateSideBar(): Promise<void> {
 
             currentColor.style.color = l > 0.5 ? "#000" : "#fff"
 
-            lastColor = parseInt(color.hexString.replace("#", ""), 16);
+            lastColor = parseInt(color.hexString.replace("#", ""), 16)
             if (send) changeColor(lastColor)
         }
     }
