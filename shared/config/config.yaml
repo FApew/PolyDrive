@@ -97,7 +97,7 @@ track:
 
   max_tilt: 0.1
   heightmap_smoothness: 100
-  slope: {rate: 0.15, radius: 15}
+  max_slope: 0.3
 
   max_tries: 10
 
@@ -229,7 +229,7 @@ settings:
     default: 20
 
 debug:
-  insta_ready: false
+  insta_ready: true
 
   show_cannon_debugger: false
 
@@ -237,11 +237,13 @@ debug:
 
   show_points: false
 
-  show_centerline: true
+  show_centerline: false
 
-  show_side_lines: true
+  show_side_lines: false
+
+  show_road_mesh: true
   
-  show_pivots: true
+  show_pivots: false
 
   show_turn_lines: false
 
@@ -262,5 +264,6 @@ debug:
   #testing 1795964859558
   #horse 20022007
   #midMount 1796061338593
-  debug_seed: 1795958289911
+  #trash 1796137488326
+  debug_seed: 1796137488326
   lock_seed: true

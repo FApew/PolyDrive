@@ -11,10 +11,11 @@ export let debugPivots: THREE.Vector3[]
 export function getSideLines(centerline: Centerline): Sidelines {
     centerline.modeNodes = getSectorNodes(centerline)
     const sidelines: Sidelines = getRawSidelines(centerline, centerline.modeNodes)
+    
 
-    const nearTurn = getNearTurn(centerline, sidelines)
+    const nearTurn: NearTurn = getNearTurn(centerline, sidelines)
 
-    const pivots = getPivots(nearTurn)
+    const pivots: Pivot[] = getPivots(nearTurn)
     debugPivots = pivots.map((p) => p.pivot)
 
     pivots.forEach((pivot) => {
@@ -24,6 +25,10 @@ export function getSideLines(centerline: Centerline): Sidelines {
             fixCorner(sidelines.right, nearTurn.r, pivot)
         }
     })
+
+    smoothSidelines(sidelines)
+
+    //sidelines.right = sidelines.right.map((p, i) => p.setY(sidelines.left[i]!.y))
 
     return sidelines
 
@@ -274,7 +279,11 @@ export function getSideLines(centerline: Centerline): Sidelines {
     //!FUNCTION
 
     //FUNCTION - fixCorner()
-    function fixCorner(sidePoints: THREE.Vector3[], nearTurnPoints: THREE.Vector3[][], pivot: Pivot): void {
+    function fixCorner(
+        sidePoints: THREE.Vector3[],
+        nearTurnPoints: THREE.Vector3[][], 
+        pivot: Pivot
+    ): void {
         const nextIdx = (pivot.idx + 1) % nearTurnPoints.length
 
         const firstOuterPoint = nearTurnPoints[pivot.idx]![0]!
@@ -304,6 +313,14 @@ export function getSideLines(centerline: Centerline): Sidelines {
         )
 
         curveSide(
+            sidePoints,
+            outerStartIdx, outerEndIdx,
+            innerStartIdx, innerEndIdx,
+            pivot.pivot.clone().setY(avgY), 
+            offset
+        )
+
+        smoothSlope(
             sidePoints,
             outerStartIdx, outerEndIdx,
             innerStartIdx, innerEndIdx,
@@ -381,7 +398,8 @@ export function getSideLines(centerline: Centerline): Sidelines {
                         midPoint.idx * (1 - Math.pow(1 - num / den, 2))
                     )
 
-                    sidePoints[offset(i)]!.copy(curvePoints[curveIdx]!)
+                    sidePoints[offset(i)]!.setX(curvePoints[curveIdx]!.x)
+                    sidePoints[offset(i)]!.setZ(curvePoints[curveIdx]!.z)
                 } else if (i >= offset(innerEndIdx)) {
                     const num = offset(offset(i + 1) - offset(innerEndIdx) + 1)
                     const den = offset(farOuterEndIdx) - offset(innerEndIdx) + 1
@@ -390,11 +408,62 @@ export function getSideLines(centerline: Centerline): Sidelines {
                         midPoint.idx * (Math.pow(num / den, 2) + 1)
                     )
 
-                    sidePoints[offset(i)]!.copy(curvePoints[curveIdx]!)
+                    sidePoints[offset(i)]!.setX(curvePoints[curveIdx]!.x)
+                    sidePoints[offset(i)]!.setZ(curvePoints[curveIdx]!.z)
+                }
+            }
+        }
+
+        //fun - smoothSlope()
+        function smoothSlope(
+            sidePoints: THREE.Vector3[],
+            outerStartIdx: number,
+            outerEndIdx: number,
+            innerStartIdx: number,
+            innerEndIdx: number,
+            pivot: THREE.Vector3,
+            offset: (i: number) => number
+        ): void {
+
+            const farOuterStartIdx = outerStartIdx - cfg.turn_smoothness
+            const farOuterEndIdx = outerEndIdx + cfg.turn_smoothness + 1
+            
+            const startDY = pivot.y - sidePoints[innerStartIdx]!.y
+            const endDY = sidePoints[innerEndIdx]!.y - pivot.y
+
+            for (let i = offset(farOuterStartIdx); i < offset(farOuterEndIdx); i++) {
+                if (i <= offset(innerStartIdx)) {
+                    const t = (i - offset(farOuterStartIdx)) / (offset(innerStartIdx) - offset(farOuterStartIdx) + 1)
+                    sidePoints[offset(i)]!.y += startDY * t
+                } else if (i >= offset(innerEndIdx)) {
+                    const t = 1 - (i - offset(innerEndIdx)) / (offset(farOuterEndIdx) - offset(innerEndIdx) + 1)
+                    sidePoints[offset(i)]!.y -= endDY * t
                 }
             }
         }
     }
     //!FUNCTION
+
+    //fun - smoothSidelines()
+    function smoothSidelines(sidelines: Sidelines): void {
+        const passes = 8
+        const strength = 0.5
+
+        for (const sidePoints of [sidelines.left, sidelines.right]) {
+            if (sidePoints.length < 3) continue
+
+            for (let pass = 0; pass < passes; pass++) {
+                const smoothed = sidePoints.map((point, idx, points) => {
+                    const prev = points[(idx - 1 + points.length) % points.length]!
+                    const next = points[(idx + 1) % points.length]!
+                    const neighborAverage = prev.clone().add(next).multiplyScalar(0.5)
+
+                    return point.clone().lerp(neighborAverage, strength)
+                })
+
+                sidePoints.forEach((point, idx) => point.copy(smoothed[idx]!))
+            }
+        }
+    }
 }
 //!FUNCTION

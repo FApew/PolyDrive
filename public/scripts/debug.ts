@@ -153,6 +153,45 @@ export function debugShowSidelines(sidelines: Sidelines, scene: THREE.Scene): vo
     scene.add(line2)
 }
 
+//debugFun - debugShowRoadMesh()
+export function debugShowRoadMesh(sidelines: Sidelines, scene: THREE.Scene): void {
+    if (sidelines.left.length !== sidelines.right.length) {
+        throw new Error("Cannot render road mesh: sideline sample counts do not match")
+    }
+
+    const sampleCount = sidelines.left.length
+    if (sampleCount < 2) return
+
+    const vertices: number[] = []
+    const indices: number[] = []
+
+    for (let i = 0; i < sampleCount; i++) {
+        const left = sidelines.left[i]!
+        const right = sidelines.right[i]!
+        vertices.push(left.x, left.y, left.z, right.x, right.y, right.z)
+    }
+
+    for (let i = 0; i < sampleCount; i++) {
+        const current = i * 2
+        const next = ((i + 1) % sampleCount) * 2
+        indices.push(current, current + 1, next, current + 1, next + 1, next)
+    }
+
+    const geometry = new THREE.BufferGeometry()
+    geometry.setAttribute("position", new THREE.Float32BufferAttribute(vertices, 3))
+    geometry.setIndex(indices)
+    geometry.computeVertexNormals()
+
+    const material = new THREE.MeshBasicMaterial({
+        color: 0x00ffff,
+        side: THREE.DoubleSide,
+        wireframe: true
+    })
+    const roadMesh = new THREE.Mesh(geometry, material)
+    roadMesh.name = "RoadMesh"
+    scene.add(roadMesh)
+}
+
 //fun - getClosestY()
 function getClosestY(point: THREE.Vector3, centerline: THREE.Vector3[]): number {
     let dist = point.distanceTo(centerline[0]!.clone().setY(0))

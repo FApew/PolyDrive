@@ -27,8 +27,8 @@ class RoomWorld {
 
     random: () => number
 
-    terrain!: TerrainData
-    track!: TrackData
+    terrain: TerrainData
+    track: TrackData
 
     //fun - constructor()
     constructor(id: string, seed: number) {
@@ -43,7 +43,7 @@ class RoomWorld {
         this.dimension = Math.round(this.random() * (config.terrain.size.max - config.terrain.size.min) + config.terrain.size.min)
 
         this.track = genTrack(this.random, this.dimension, seed)
-        this.terrain = genTerrain(this.random)
+        this.terrain = genTerrain(this.random, this.track)
 
         this.debug = getDebugs()
     }

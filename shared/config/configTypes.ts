@@ -24,6 +24,7 @@ export type GameConfig = {
         show_floating_centerline: boolean
         show_centerline: boolean
         show_side_lines: boolean
+        show_road_mesh: boolean
         show_pivots: boolean
         show_turn_lines: boolean
         show_road_sections: 2 | 1 | 0
@@ -85,7 +86,7 @@ export type GameConfig = {
 
         max_tilt: number
         heightmap_smoothness: number
-        slope: {rate: number, radius: number}
+        max_slope: number
 
         max_tries: number
 

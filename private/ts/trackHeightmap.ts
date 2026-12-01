@@ -23,8 +23,6 @@ export function getCenterlineHeight(
     let poses = curve.getPoints(cfg.centerline_samples)
     poses.pop()
 
-    const ZEDONG = 0.6
-
     //note - Original Heightmap
     const samples: number[] = []
     samples[0] = 0
@@ -38,7 +36,7 @@ export function getCenterlineHeight(
         const mode = getMode(i, centerline.modeNodes)
 
         const theta = (2 * Math.PI * samples[i]!) / circ
-        const r = circ / (2 * Math.PI * cfg[mode].noise_config.freq)   // keeps feature size ≈ freq
+        const r = circ / (2 * Math.PI * cfg[mode].noise_config.freq)
 
         rawH[i] = noise(Math.cos(theta) * r, Math.sin(theta) * r) * cfg[mode].noise_config.ampl
     }
@@ -49,7 +47,7 @@ export function getCenterlineHeight(
     let prev = targetH[0]!
     for (let i = 0; i < 2 * poses.length; i++) {
         
-        prev += THREE.MathUtils.clamp(targetH[wrap(i)]! - prev, -ZEDONG, ZEDONG)
+        prev += THREE.MathUtils.clamp(targetH[wrap(i)]! - prev, -cfg.max_slope, cfg.max_slope)
         if (i >= poses.length) limH[wrap(i)] = prev
     }
 

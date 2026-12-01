@@ -27,9 +27,6 @@ export type Pivot = {pivot: THREE.Vector3, idx: number, lr: "left" | "right"}
 export type NearTurn = {
     l: THREE.Vector3[][],
     r: THREE.Vector3[][]
-    /*pivots: Pivot[],
-    idx: number,
-    inTurn: boolean*/
 }
 
 export type Sidelines = {
@@ -64,9 +61,11 @@ export type SyncObj = {
     body: RAPIER.RigidBody
 }
 
-export type TerrainData = undefined/*{
-    heightmap: Float32Array
-}*/
+export type TerrainData = {
+    positions: Float32Array | undefined
+    indices: Uint32Array | undefined
+    colors: Float32Array | undefined
+}
 
 export type TrackData = {
     size: number
