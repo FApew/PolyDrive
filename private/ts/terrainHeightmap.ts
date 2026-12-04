@@ -85,13 +85,12 @@ export function getTerrainHeight(random: () => number, terrainVertices: TerrainV
                         const dx = vertices[k]!.pose.x - vtx.pose.x
                         const dz = vertices[k]!.pose.z - vtx.pose.z
 
-                        if (dx * dx + dz * dz > Math.pow(r, 2)) continue
+                        if (dx * dx + dz * dz > r*r) continue
                         sum += vertices[k]!.pose.y
                         o++
                     }
                 }
             }
-
             
             vtx.pose.setY(sum / o) 
         })

@@ -45,7 +45,7 @@ export function getPositions(terrainVertices: TerrainVertices): TerrainPositions
 
 //FUNCTION - getIndice()
 export function getIndices(terrainVertices: TerrainVertices, trackData: TrackData): TerrainIndices {
-    const tmpInd: { inner: Number[], outer: Number[] } = { inner: [], outer: [] }
+    const tmpInd: { inner: number[], outer: number[] } = { inner: [], outer: [] }
 
     for (const key of Object.keys(tmpInd) as Array<keyof TerrainIndices>) {
         const { triangles } = Delaunator.from(
@@ -61,18 +61,14 @@ export function getIndices(terrainVertices: TerrainVertices, trackData: TrackDat
                 terrainVertices[key][triangles[i + 2]!]!.pose
             ]
 
-            if (
-                !invalidTriangle((a.x + b.x) / 2, (a.z + b.z) / 2, key) &&
-                !invalidTriangle((b.x + c.x) / 2, (b.z + c.z) / 2, key) &&
-                !invalidTriangle((c.x + a.x) / 2, (c.z + a.z) / 2, key) &&
-                !invalidTriangle(
-                    (a.x + b.x + c.x) / 3,
-                    (a.z + b.z + c.z) / 3,
-                    key
-                )
-            ) {
-                tmpInd[key].push(triangles[i]!, triangles[i+1]!, triangles[i+2]!)
+            if (!(terrainVertices[key][triangles[i]!]!.dist > 10)) {
+                if (invalidTriangle((a.x + b.x) / 2, (a.z + b.z) / 2, key)) continue
+                if (invalidTriangle((b.x + c.x) / 2, (b.z + c.z) / 2, key)) continue
+                if (invalidTriangle((c.x + a.x) / 2, (c.z + a.z) / 2, key)) continue
+                if (invalidTriangle((a.x + b.x + c.x) / 3, (a.z + b.z + c.z) / 3, key)) continue
             }
+
+            tmpInd[key].push(triangles[i]!, triangles[i+1]!, triangles[i+2]!)
         }
     }
 
@@ -93,7 +89,7 @@ export function getIndices(terrainVertices: TerrainVertices, trackData: TrackDat
             const b = boundary[i]!
             const dx = b.x - a.x
             const dz = b.z - a.z
-            const l2 = Math.pow(dx, 2) + Math.pow(dz, 2)
+            const l2 = dx*dx + dz*dz
 
             if (l2 > 0) {
                 const proj = THREE.MathUtils.clamp(((x - a.x) * dx + (z - a.z) * dz) / l2, 0, 1)
@@ -103,7 +99,7 @@ export function getIndices(terrainVertices: TerrainVertices, trackData: TrackDat
                 const distX = x - clX
                 const distZ = z - clZ
 
-                if (Math.pow(distX, 2) + Math.pow(distZ, 2) <= 1e-8) return false
+                if (distX*distX + distZ*distZ <= 1e-8) return false
             }
 
             if ((a.z > z) !== (b.z > z) && x < ((b.x - a.x) * (z - a.z)) / (b.z - a.z) + a.x) {

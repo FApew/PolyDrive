@@ -273,6 +273,5 @@ debug:
   #crown 1796402621054
   #valley 1796403604303
   
-  #1796394588454 bug
-  debug_seed: 1796412924155
-  lock_seed: false
+  debug_seed: 1796216394346
+  lock_seed: true

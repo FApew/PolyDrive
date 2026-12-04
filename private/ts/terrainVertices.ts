@@ -3,6 +3,7 @@ import * as THREE from "three"
 import type { TrackData, TerrainVertices, ModeNodes, Mode, TerrainVtx } from "../../shared/types"
 
 import { config } from "./config"
+import { min } from "three/tsl"
 const cfg = config.terrain
 
 //FUNCTION - genTerrainVertices()
@@ -27,13 +28,16 @@ export function genTerrainVertices(random: () => number, trackData: TrackData): 
 
                 let minDist = Infinity, minIdx = 0
                 trackData.centerlinePoses.forEach((p, idx) => {
-                    const dist = v.distanceTo(p.clone().setY(0))
-                    if (dist < minDist) {
-                        minDist = dist
+                    const dx = v.x - p.x
+                    const dz = v.z - p.z
+                    const dist2 = dx*dx + dz*dz
+                    if (dist2 < minDist) {
+                        minDist = dist2
                         minIdx = idx
                     }
                 })
 
+                minDist = Math.sqrt(minDist)
                 v.y = trackData.centerlinePoses[minIdx]!.y
 
                 let s = 1
@@ -89,13 +93,17 @@ export function genTerrainVertices(random: () => number, trackData: TrackData): 
             let minLeft = Infinity, minRight = Infinity
 
             trackData.sidelines.left.forEach((p) => {
-                const dist = vertices[i]!.pose.distanceTo(p.clone().setY(0))
-                if (dist < minLeft) minLeft = dist
+                const dx =  vertices[i]!.pose.x - p.x
+                const dz = vertices[i]!.pose.z - p.z
+                const dist2 = dx*dx + dz*dz
+                if (dist2 < minLeft) minLeft = dist2
             })
 
             trackData.sidelines.right.forEach((p) => {
-                const dist = vertices[i]!.pose.distanceTo(p.clone().setY(0))
-                if (dist < minRight) minRight = dist
+                const dx =  vertices[i]!.pose.x - p.x
+                const dz = vertices[i]!.pose.z - p.z
+                const dist2 = dx*dx + dz*dz
+                if (dist2 < minRight) minRight = dist2
             })
 
             if (minLeft < minRight) {
