@@ -49,7 +49,8 @@ export type TrackTune = {
     middle_cross_distance: number,
     anchor_distance: Range,
     curve_angle: Range,
-    noise_config: NoiseConfig
+    track_noise: NoiseConfig
+    terrain_noise: NoiseConfig
 }
 
 //!SECTION
@@ -62,9 +63,14 @@ export type SyncObj = {
 }
 
 export type TerrainData = {
-    positions: Float32Array | undefined
-    indices: Uint32Array | undefined
-    colors: Float32Array | undefined
+    inner: MeshData,
+    outer: MeshData
+}
+
+export type MeshData = {
+    positions: Float32Array
+    indices: Uint32Array
+    colors: Float32Array
 }
 
 export type TrackData = {
@@ -99,6 +105,32 @@ export type WorldManifest = {
     objects: WorldObject[]
 
     debug: Debug
+}
+
+export type TerrainVtx = {
+    pose: THREE.Vector3,
+    dist: number,
+    mode: Mode
+}
+
+export type TerrainVertices = {
+    inner: TerrainVtx[],
+    outer: TerrainVtx[]
+}
+
+export type TerrainPositions = {
+    inner: Float32Array,
+    outer: Float32Array
+}
+
+export type TerrainIndices = {
+    inner: Uint32Array,
+    outer: Uint32Array
+}
+
+export type TerrainColors = {
+    inner: Float32Array,
+    outer: Float32Array
 }
 
 //!SECTION

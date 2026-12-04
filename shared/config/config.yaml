@@ -4,7 +4,7 @@ game:
 
   modules_number: 2
 
-  shadow_quality: 4096
+  shadow_quality: 8192
 
   codes_length: 5
   username_length: 20
@@ -14,17 +14,9 @@ game:
 
 terrain:
   size: {min: 1200, max: 1700}
-  mesh_main_density: 0.15
-
-  main_frequency: 0.05
-  main_amplitude: 1
-
-  background_frequency: 0.001
-  background_amplitude: 0 #30
-  
-  mountains_frequency: 0.006
-  mountains_amplitude: 35
-  mountains_chance: 0.004
+  mesh_main_density: 0.009
+  slope: 0.45
+  sand_freq: 900
 
 road:
   elevation: 2.3
@@ -116,7 +108,8 @@ track:
 
     curve_angle: {min: 50, max: 160}
 
-    noise_config: {freq: 300, ampl: 4}
+    track_noise: {freq: 300, ampl: 4}
+    terrain_noise: {freq: 900, ampl: 30}
 
   f1: 
     segment_weight: 3
@@ -133,7 +126,8 @@ track:
 
     curve_angle: {min: 65, max: 160}
 
-    noise_config: {freq: 300, ampl: 4}
+    track_noise: {freq: 300, ampl: 4}
+    terrain_noise: {freq: 700, ampl: 10}
 
   rally: 
     segment_weight: 1
@@ -150,7 +144,8 @@ track:
 
     curve_angle: {min: 40, max: 100}
 
-    noise_config: {freq: 40, ampl: 3}
+    track_noise: {freq: 70, ampl: 6}
+    terrain_noise: {freq: 600, ampl: 40}
 
   touring: 
     segment_weight: 2
@@ -167,7 +162,8 @@ track:
 
     curve_angle: {min: 65, max: 160}
 
-    noise_config: {freq: 300, ampl: 5}
+    track_noise: {freq: 300, ampl: 5}
+    terrain_noise: {freq: 700, ampl: 10}
 
   hillclimb: 
     segment_weight: 2
@@ -184,7 +180,8 @@ track:
 
     curve_angle: {min: 25, max: 90}
 
-    noise_config: {freq: 1000, ampl: 100}
+    track_noise: {freq: 1000, ampl: 100}
+    terrain_noise: {freq: 4000, ampl: 100}
 
   drift: 
     segment_weight: 2
@@ -201,7 +198,8 @@ track:
 
     curve_angle: {min: 70, max: 160}
 
-    noise_config: {freq: 300, ampl: 5}
+    track_noise: {freq: 300, ampl: 5}
+    terrain_noise: {freq: 700, ampl: 10}
 
   karting: 
     segment_weight: 1
@@ -218,7 +216,8 @@ track:
 
     curve_angle: {min: 50, max: 100}
 
-    noise_config: {freq: 300, ampl: 3}
+    track_noise: {freq: 300, ampl: 3}
+    terrain_noise: {freq: 700, ampl: 10}
 
 settings:
   main_volume: 
@@ -242,6 +241,10 @@ debug:
   show_side_lines: false
 
   show_road_mesh: true
+
+  show_terrain_mesh: true
+
+  show_terrain_faces: true
   
   show_pivots: false
 
@@ -265,5 +268,11 @@ debug:
   #horse 20022007
   #midMount 1796061338593
   #trash 1796137488326
-  debug_seed: 1796137488326
-  lock_seed: true
+  #bigMount 1796216394346
+
+  #crown 1796402621054
+  #valley 1796403604303
+  
+  #1796394588454 bug
+  debug_seed: 1796412924155
+  lock_seed: false

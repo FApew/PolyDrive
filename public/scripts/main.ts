@@ -7,7 +7,7 @@ import { config } from "../../shared/YAMLConfigs"
 import { updateInfos, closeSideBar } from "./UI"
 import {lobbyInit, isLobbyCode, isLobbyJoinable, joinLobby, clearLobby} from "./lobby"
 import { gameSceneInit } from "./game"
-import { debugShowPoints, debugShowSegments, debugShowCenterline, debugShowSidelines, debugShowRoadMesh, debugShowPivots } from "./debug"
+import { debugShowPoints, debugShowSegments, debugShowCenterline, debugShowSidelines, debugShowRoadMesh, debugShowTerrainMesh, debugShowPivots } from "./debug"
 
 import { changeReadyState } from "./lobby"
 
@@ -119,6 +119,7 @@ socket.on("gameRoomLoadingDone", (manifest: WorldManifest) => {
     if (config.debug.show_centerline) debugShowCenterline(centerlinePoses, scene)
     if (config.debug.show_side_lines) debugShowSidelines(sidelines, scene)
     if (config.debug.show_road_mesh) debugShowRoadMesh(sidelines, scene)
+    if (config.debug.show_terrain_mesh) debugShowTerrainMesh(manifest.terrain, scene)
 
     //note - debugShowPoints
     if (config.debug.show_points) {

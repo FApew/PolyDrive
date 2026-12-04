@@ -1,0 +1,158 @@
+import * as THREE from "three"
+
+import type { TrackData, TerrainVertices, ModeNodes, Mode, TerrainVtx } from "../../shared/types"
+
+import { config } from "./config"
+const cfg = config.terrain
+
+//FUNCTION - genTerrainVertices()
+export function genTerrainVertices(random: () => number, trackData: TrackData): TerrainVertices {
+    
+    const vertices = genVertices(trackData.size)
+
+    const terrainVertices: TerrainVertices = divideVertices(vertices, trackData)
+
+    return terrainVertices
+
+    //fun - genVertices
+    function genVertices(dim: number): TerrainVtx[] {
+        const l = Math.floor(dim * cfg.mesh_main_density) * 32
+
+        const vertices: TerrainVtx[] = []
+
+        const k = 1 / (3*l) * dim
+        for (let i = 0; i <= l; i++) {
+            for (let j = 0; j <= l; j++) {
+                const v = new THREE.Vector3((i / l) * dim - dim/2, 0, (j / l) * dim - dim/2)
+
+                let minDist = Infinity, minIdx = 0
+                trackData.centerlinePoses.forEach((p, idx) => {
+                    const dist = v.distanceTo(p.clone().setY(0))
+                    if (dist < minDist) {
+                        minDist = dist
+                        minIdx = idx
+                    }
+                })
+
+                v.y = trackData.centerlinePoses[minIdx]!.y
+
+                let s = 1
+
+                if (minDist > 15 && minDist <= 30) s = 2
+                if (minDist > 30 && minDist <= 70) s = 4
+                if (minDist > 70 && minDist <= 150) s = 8
+                if (minDist > 150 && minDist <= 300) s = 16
+                if (minDist > 300) s = 32
+
+                if (i % s != 0|| j % s != 0) continue
+
+                if (i != 0 && j != 0 && i != l && j != l) {
+                    v.x += random()*k*s
+                    v.z += random()*k*s
+                }
+
+                const mode = getMode(minIdx, trackData.modeNodes)
+                if (minDist < config.track[mode].track_width * 2) continue
+                
+                const vtx: TerrainVtx = {
+                    pose: v,
+                    dist: minDist,
+                    mode: mode
+                }
+                
+                vertices.push(vtx)
+            }
+        }
+
+        return vertices
+
+        //fun - getMode()
+        function getMode(idx: number, modeNodes: ModeNodes): Mode {
+            let bot = 0
+
+            while (bot < modeNodes.points.length && idx > modeNodes.points[bot]!) {
+                bot++
+            }
+
+            return modeNodes.modes[bot % modeNodes.modes.length]!
+        }
+    }
+
+    //fun - divideVertices()
+    function divideVertices(vertices: TerrainVtx[], trackData: TrackData): TerrainVertices {
+        const terrainVertices: TerrainVertices = {
+            inner: [],
+            outer: []
+        }
+
+        for (let i = vertices.length - 1; i >= 0; i--) {
+            let minLeft = Infinity, minRight = Infinity
+
+            trackData.sidelines.left.forEach((p) => {
+                const dist = vertices[i]!.pose.distanceTo(p.clone().setY(0))
+                if (dist < minLeft) minLeft = dist
+            })
+
+            trackData.sidelines.right.forEach((p) => {
+                const dist = vertices[i]!.pose.distanceTo(p.clone().setY(0))
+                if (dist < minRight) minRight = dist
+            })
+
+            if (minLeft < minRight) {
+                terrainVertices.outer.push(vertices.pop()!)
+            } else {
+                terrainVertices.inner.push(vertices.pop()!)
+            }
+        }
+
+        const leftOuterVertices: TerrainVtx[] = []
+        trackData.sidelines.left.forEach((vtx, idx) => {
+
+            const innerVtx: TerrainVtx = {
+                pose: vtx.clone(),
+                dist: -2,
+                mode: "casual"
+            }
+            terrainVertices.outer.push(innerVtx)
+            
+            const v = vtx.clone().sub(trackData.centerlinePoses[idx]!)
+            const newPose = vtx.clone().add(v.multiplyScalar(0.2))
+
+            if (idx != 0 && newPose.distanceTo(leftOuterVertices[leftOuterVertices.length - 1]!.pose) < 5) return
+
+            const outerVtx: TerrainVtx = {
+                pose: newPose,
+                dist: -1,
+                mode: "casual"
+            }
+            leftOuterVertices.push(outerVtx)
+        })
+        terrainVertices.outer = terrainVertices.outer.concat(leftOuterVertices)
+
+        const rightOuterVertices: TerrainVtx[] = []
+        trackData.sidelines.right.forEach((vtx, idx) => {
+
+            const innerVtx: TerrainVtx = {
+                pose: vtx.clone(),
+                dist: -2,
+                mode: "casual"
+            }
+            terrainVertices.inner.push(innerVtx)
+            
+            const v = vtx.clone().sub(trackData.centerlinePoses[idx]!)
+            const newPose = vtx.clone().add(v.multiplyScalar(0.2))
+
+            if (idx != 0 && newPose.distanceTo(rightOuterVertices[rightOuterVertices.length - 1]!.pose) < 5) return
+
+            const outerVtx: TerrainVtx = {
+                pose: newPose,
+                dist: -1,
+                mode: "casual"
+            }
+            rightOuterVertices.push(outerVtx)
+        })
+        terrainVertices.inner = terrainVertices.inner.concat(rightOuterVertices)
+
+        return terrainVertices
+    }
+}

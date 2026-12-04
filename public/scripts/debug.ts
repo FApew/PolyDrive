@@ -1,6 +1,6 @@
 import * as THREE from "three"
 
-import type { Point, Segment, Sidelines } from "../../shared/types"
+import type { MeshData, Point, Segment, Sidelines, TerrainData } from "../../shared/types"
 
 import { config } from "../../shared/YAMLConfigs"
 
@@ -190,6 +190,56 @@ export function debugShowRoadMesh(sidelines: Sidelines, scene: THREE.Scene): voi
     const roadMesh = new THREE.Mesh(geometry, material)
     roadMesh.name = "RoadMesh"
     scene.add(roadMesh)
+}
+
+//debugFun - debugShowTerrainMesh()
+export function debugShowTerrainMesh(terrain: TerrainData, scene: THREE.Scene): void {
+    addTerrainPart(terrain.inner, "TerrainInner", 0x00ff00)
+    addTerrainPart(terrain.outer, "TerrainOuter", 0xffa500)
+
+    //fun - addTerrainPart()
+    function addTerrainPart(data: MeshData, name: string, wireframeColor: number): void {
+        const positions = new Float32Array(data.positions)
+        const indices = new Uint32Array(data.indices)
+        const colors = new Float32Array(data.colors)
+        if (positions.length === 0 || indices.length === 0) return
+
+        const showFaces = config.debug.show_terrain_faces
+        const geometry = new THREE.BufferGeometry()
+        if (showFaces) {
+            const facePositions = new Float32Array(indices.length * 3)
+            for (let i = 0; i < indices.length; i++) {
+                const sourceOffset = indices[i]! * 3
+                const targetOffset = i * 3
+                facePositions[targetOffset] = positions[sourceOffset]!
+                facePositions[targetOffset + 1] = positions[sourceOffset + 1]!
+                facePositions[targetOffset + 2] = positions[sourceOffset + 2]!
+            }
+
+            geometry.setAttribute("position", new THREE.BufferAttribute(facePositions, 3))
+            geometry.setAttribute("color", new THREE.BufferAttribute(colors, 3))
+        } else {
+            geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3))
+            geometry.setIndex(new THREE.BufferAttribute(indices, 1))
+        }
+        geometry.computeVertexNormals()
+
+        const material = new THREE.MeshStandardMaterial({
+            color: showFaces ? 0xffffff : wireframeColor,
+            vertexColors: showFaces,
+            side: THREE.DoubleSide,
+            wireframe: !showFaces,
+            flatShading: true
+        })
+        const terrainMesh = new THREE.Mesh(geometry, material)
+        terrainMesh.name = name
+        terrainMesh.castShadow = true
+        terrainMesh.receiveShadow = true
+        terrainMesh.customDepthMaterial = new THREE.MeshDepthMaterial({
+            side: THREE.DoubleSide
+        })
+        scene.add(terrainMesh)
+    }
 }
 
 //fun - getClosestY()

@@ -25,7 +25,7 @@ let lobbyResizeHandler: (() => void) | undefined
 
 const cars: LobbyCarList = { own: undefined, others: [] }
 
-const model = modelList[0/*Math.floor(Math.random() * modelList.length)*/]
+const model = modelList[Math.floor(Math.random() * modelList.length)]
 export const currentCarVisuals: CarVisuals = {
     model: model!, 
     color: config.car.models[model!].default_color

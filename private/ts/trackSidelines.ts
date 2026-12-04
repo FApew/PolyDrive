@@ -255,7 +255,7 @@ export function getSideLines(centerline: Centerline): Sidelines {
             avgT1.normalize()
             avgT2.normalize()
 
-            if (THREE.MathUtils.radToDeg(avgT1.angleTo(avgT2)) < 15) return -1
+            if (THREE.MathUtils.radToDeg(avgT1.angleTo(avgT2)) < 25) return -1
 
             return getIntersection(avgP1, avgP2, avgT1, avgT2)
 

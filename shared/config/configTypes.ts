@@ -25,6 +25,8 @@ export type GameConfig = {
         show_centerline: boolean
         show_side_lines: boolean
         show_road_mesh: boolean
+        show_terrain_mesh: boolean
+        show_terrain_faces: boolean
         show_pivots: boolean
         show_turn_lines: boolean
         show_road_sections: 2 | 1 | 0
@@ -40,13 +42,8 @@ export type GameConfig = {
     terrain: {
         size: Range
         mesh_main_density: number
-        main_frequency: number
-        main_amplitude: number
-        background_frequency: number
-        background_amplitude: number
-        mountains_frequency: number
-        mountains_amplitude: number
-        mountains_chance: number
+        slope: number
+        sand_freq: number
     }
 
     lobby: {

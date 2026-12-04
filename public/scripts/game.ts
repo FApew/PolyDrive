@@ -18,6 +18,27 @@ let gameResizeHandler: (() => void) | undefined
 export async function gameSceneInit(): Promise<void> {
     scene.background = new THREE.Color(0x071431)
 
+    const sun = new THREE.DirectionalLight(0xffffff, 3)
+    sun.name = "Sun"
+    sun.castShadow = true
+    sun.shadow.mapSize.set(config.game.shadow_quality, config.game.shadow_quality)
+    sun.shadow.bias = -0.0002
+    sun.shadow.normalBias = 0.5
+    const shadowExtent = config.terrain.size.max / Math.SQRT2 * 1.1
+    sun.position.set(-shadowExtent, shadowExtent, shadowExtent)
+    sun.shadow.camera.left = -shadowExtent
+    sun.shadow.camera.right = shadowExtent
+    sun.shadow.camera.top = shadowExtent
+    sun.shadow.camera.bottom = -shadowExtent
+    sun.shadow.camera.near = 0.1
+    sun.shadow.camera.far = config.terrain.size.max * 2.2
+    sun.shadow.camera.updateProjectionMatrix()
+    scene.add(sun)
+
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.5)
+    ambientLight.name = "AmbientLight"
+    scene.add(ambientLight)
+
     //note - Camera Init
     const camera = new THREE.PerspectiveCamera(
         75,

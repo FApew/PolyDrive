@@ -6,10 +6,7 @@ import { config } from "./config"
 const cfg = config.track
 
 //FUNCTION - getCenterlineHeight()
-export function getCenterlineHeight(
-    random: () => number,
-    centerline: Centerline
-): THREE.Vector3[] {
+export function getCenterlineHeight(random: () => number, centerline: Centerline): THREE.Vector3[] {
 
     const noise = createNoise2D(random)
 
@@ -36,9 +33,9 @@ export function getCenterlineHeight(
         const mode = getMode(i, centerline.modeNodes)
 
         const theta = (2 * Math.PI * samples[i]!) / circ
-        const r = circ / (2 * Math.PI * cfg[mode].noise_config.freq)
+        const r = circ / (2 * Math.PI * cfg[mode].track_noise.freq)
 
-        rawH[i] = noise(Math.cos(theta) * r, Math.sin(theta) * r) * cfg[mode].noise_config.ampl
+        rawH[i] = noise(Math.cos(theta) * r, Math.sin(theta) * r) * cfg[mode].track_noise.ampl
     }
 
     let targetH = blur(rawH, 40)
