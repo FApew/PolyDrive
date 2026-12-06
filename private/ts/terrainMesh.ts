@@ -1,24 +1,35 @@
 import * as THREE from "three"
 import Delaunator from "delaunator"
-import type { TerrainData, TerrainIndices, TerrainPositions, TerrainVertices, TrackData, TerrainColors } from "../../shared/types"
+import type { TerrainIndices, TerrainPositions, TerrainVertices, TrackData, TerrainColors, TerrainColorData, TerrainComplex, TerrainVtx } from "../../shared/types"
 import { config } from "./config"
+import { createNoise2D } from "simplex-noise"
 
-const grassColors = ["#9ce63b", "#9ee03a", "#99e437", "#9ee93b"]
-const rockColor = ["#807b75", "#6c6863", "#898581", "#6d6a66"]
+const grass = ["#94d41b", "#8fcc1d", "#98da20", "#91d317"]
+const rock = ["#807b75", "#6c6863", "#817e7b", "#6d6a66"]
+const sand = ["#decfac"]
+const dirt = ["#a8906d", "#b4985a"]
+const forest = ["#4faa1e", "#53b81c", "#4da81c", "#66b31f"]
+const orange = ["#b6612f", "#c26c0a", "#e36804"]
+const birch = ["#b5f85c", "#b1ee55", "#b3ee66", "#c0ff6d"]
+const blossom = ["#df8a94", "#dea3ae", "#d18b95"]
+
 
 //fun - getTerrainData()
-export function getTerrainData(positions: TerrainPositions, indices: TerrainIndices, colors: TerrainColors): TerrainData {
+export function getTerrainComplex(positions: TerrainPositions, indices: TerrainIndices, colorData: TerrainColorData): TerrainComplex {
     return {
-        inner: {
+        data: {
+            inner: {
             positions: positions.inner,
             indices: indices.inner,
-            colors: colors.inner
+            colors: colorData.colors.inner
+            },
+            outer: {
+                positions: positions.outer,
+                indices: indices.outer,
+                colors: colorData.colors.outer
+            }
         },
-        outer: {
-            positions: positions.outer,
-            indices: indices.outer,
-            colors: colors.outer
-        }
+        slopes: colorData.slopes
     }
 }
 
@@ -116,16 +127,18 @@ export function getColors(
     terrainVertices: TerrainVertices, 
     terrainIndices: TerrainIndices, 
     random: () => number
-): TerrainColors {
+): TerrainColorData {
     const colors: TerrainColors = {
         inner: new Float32Array(terrainIndices.inner.length * 3),
         outer: new Float32Array(terrainIndices.outer.length * 3)
     }
 
+    const slopes: number[] = []
+
+    const noise = createNoise2D(random)
+
     for (const key of Object.keys(colors) as Array<keyof TerrainPositions>) {
         const vertices = terrainVertices[key]!
-        const rock = new THREE.Color("#777777")
-        const grass = new THREE.Color("#4f8a38")
 
         for (let i = 0; i < terrainIndices[key].length; i += 3) {
             const [a, b, c] = [
@@ -139,26 +152,108 @@ export function getColors(
             )
 
             if (normal.y < 0) normal.negate()
-            const slope = Math.atan2(Math.hypot(normal.x, normal.z), normal.y)
-            const color = slope > config.terrain.slope ? 
-                getRockColor() : 
-                getGroundColor(vertices[a]!.pose.x, vertices[a]!.pose.z, random)
 
-            color.toArray(colors[key], i * 3)
-            color.toArray(colors[key], i * 3 + 3)
-            color.toArray(colors[key], i * 3 + 6)
+            const slope = Math.atan2(Math.hypot(normal.x, normal.z), normal.y)
+            const isRock = slope > config.terrain.slope
+
+            if (isRock) slopes.push(i/3)
+
+            const color = isRock ? 
+                getRockColor(random) : 
+                getGroundColor(vertices[a]!, random)
+
+            color.toArray(colors[key], i*3)
+            color.toArray(colors[key], i*3 + 3)
+            color.toArray(colors[key], i*3 + 6)
         }
     }
 
-    return colors
+    return {colors, slopes}
 
-    function getRockColor(): THREE.Color {
-        const base = new THREE.Color(rockColor[Math.floor(random() * rockColor.length)])
+    function getRockColor(random: () => number): THREE.Color {
+        const base = new THREE.Color(rock[Math.floor(random() * rock.length)])
         return base
     }
 
-    function getGroundColor(x: number, z: number, random: () => number): THREE.Color {
-        const base = new THREE.Color(grassColors[Math.floor(random() * grassColors.length)])
-        return base
+    function getGroundColor(vtx: TerrainVtx, random: () => number): THREE.Color {
+        const val = noise(vtx.pose.x / 400, vtx.pose.z / 400)
+        const base = new THREE.Color(grass[getRandomIdx(grass)])
+
+        let color
+        switch (vtx.mode) {
+            case "casual": {
+                if (val > 0.2) {
+                    color = new THREE.Color(forest[getRandomIdx(forest)])
+                } else if (val < -0.4) {
+                    color = new THREE.Color(birch[getRandomIdx(birch)])
+                } else { color = base }
+
+                break
+            }
+
+            case "f1": {
+                if (val > -0.3 && vtx.dist < 30) {
+                    color = new THREE.Color(sand[getRandomIdx(sand)])
+                } else { color = base }
+
+                break
+            }
+
+            case "rally": {
+                if (val > -0.3 && vtx.dist < 30) {
+                    color = new THREE.Color(dirt[getRandomIdx(dirt)])
+                } else if (val < -0.5) {
+                    color = new THREE.Color(forest[getRandomIdx(forest)])
+                } else { color = base }
+
+                break
+            }
+
+            case "hillclimb": {
+                if (val > 0.6) {
+                    color = new THREE.Color(orange[getRandomIdx(orange)])
+                } else if (val < -0.3) {
+                    color = new THREE.Color(forest[getRandomIdx(forest)])
+                } else { color = base }
+
+                break
+            }
+
+            case "drift": {
+                if (val > 0.6) {
+                    color = new THREE.Color(blossom[getRandomIdx(blossom)])
+                } else if (val < -0.4) {
+                    color = new THREE.Color(birch[getRandomIdx(birch)])
+                } else { color = base }
+
+                break
+            }
+
+            case "touring": {
+                if (val > 0.6) {
+                    color = new THREE.Color(forest[getRandomIdx(forest)])
+                } else { color = base }
+
+                break
+            }
+
+            case "karting": {
+                if (val > 0.3 && vtx.dist < 15) {
+                    color = new THREE.Color(sand[getRandomIdx(sand)])
+                } else { color = base }
+
+                break
+            }
+            
+            default: {
+                color = base
+            }
+        }
+        
+        return color
+
+        function getRandomIdx(arr: Array<string>): number {
+            return Math.floor(arr.length * random())
+        }
     }
 }

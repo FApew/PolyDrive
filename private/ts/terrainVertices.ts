@@ -69,17 +69,6 @@ export function genTerrainVertices(random: () => number, trackData: TrackData): 
         }
 
         return vertices
-
-        //fun - getMode()
-        function getMode(idx: number, modeNodes: ModeNodes): Mode {
-            let bot = 0
-
-            while (bot < modeNodes.points.length && idx > modeNodes.points[bot]!) {
-                bot++
-            }
-
-            return modeNodes.modes[bot % modeNodes.modes.length]!
-        }
     }
 
     //fun - divideVertices()
@@ -116,10 +105,12 @@ export function genTerrainVertices(random: () => number, trackData: TrackData): 
         const leftOuterVertices: TerrainVtx[] = []
         trackData.sidelines.left.forEach((vtx, idx) => {
 
+            const mode = getMode(idx, trackData.modeNodes)
+
             const innerVtx: TerrainVtx = {
                 pose: vtx.clone(),
                 dist: -2,
-                mode: "casual"
+                mode
             }
             terrainVertices.outer.push(innerVtx)
             
@@ -131,7 +122,7 @@ export function genTerrainVertices(random: () => number, trackData: TrackData): 
             const outerVtx: TerrainVtx = {
                 pose: newPose,
                 dist: -1,
-                mode: "casual"
+                mode
             }
             leftOuterVertices.push(outerVtx)
         })
@@ -140,10 +131,12 @@ export function genTerrainVertices(random: () => number, trackData: TrackData): 
         const rightOuterVertices: TerrainVtx[] = []
         trackData.sidelines.right.forEach((vtx, idx) => {
 
+            const mode = getMode(idx, trackData.modeNodes)
+
             const innerVtx: TerrainVtx = {
                 pose: vtx.clone(),
                 dist: -2,
-                mode: "casual"
+                mode
             }
             terrainVertices.inner.push(innerVtx)
             
@@ -155,7 +148,7 @@ export function genTerrainVertices(random: () => number, trackData: TrackData): 
             const outerVtx: TerrainVtx = {
                 pose: newPose,
                 dist: -1,
-                mode: "casual"
+                mode
             }
             rightOuterVertices.push(outerVtx)
         })
@@ -163,4 +156,16 @@ export function genTerrainVertices(random: () => number, trackData: TrackData): 
 
         return terrainVertices
     }
+
+    //fun - getMode()
+    function getMode(idx: number, modeNodes: ModeNodes): Mode {
+        let bot = 0
+
+        while (bot < modeNodes.points.length && idx > modeNodes.points[bot]!) {
+            bot++
+        }
+
+        return modeNodes.modes[bot % modeNodes.modes.length]!
+    }
 }
+

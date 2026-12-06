@@ -1,7 +1,7 @@
-import RAPIER from "@dimforge/rapier3d-compat"
+import RAPIER, { World } from "@dimforge/rapier3d-compat"
 import alea from "alea"
 
-import type { Debug, TerrainData, TrackData, WorldManifest } from "../../shared/types"
+import type { Debug, TerrainComplex, TerrainData, TrackData, WorldManifest, WorldObject } from "../../shared/types"
 
 import { genTrack } from "./track"
 import { genTerrain } from "./terrain"
@@ -29,6 +29,7 @@ class RoomWorld {
 
     terrain: TerrainData
     track: TrackData
+    //objects: WorldObject[]
 
     //fun - constructor()
     constructor(id: string, seed: number) {
@@ -43,7 +44,11 @@ class RoomWorld {
         this.dimension = Math.round(this.random() * (config.terrain.size.max - config.terrain.size.min) + config.terrain.size.min)
 
         this.track = genTrack(this.random, this.dimension, seed)
-        this.terrain = genTerrain(this.random, this.track)
+        
+        const complex: TerrainComplex = genTerrain(this.random, this.track)
+        this.terrain = complex.data
+
+        //this.objects = genObjects(this.random, this.terrain, this.track)
 
         this.debug = getDebugs()
     }

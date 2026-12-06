@@ -132,7 +132,7 @@ track:
   rally: 
     segment_weight: 1
 
-    track_width: 5.5
+    track_width: 5
 
     max_anchor_per_segment: 3
     multiple_anchors_chance: 0.7
@@ -228,7 +228,7 @@ settings:
     default: 20
 
 debug:
-  insta_ready: true
+  insta_ready: false
 
   show_cannon_debugger: false
 
@@ -270,8 +270,13 @@ debug:
   #trash 1796137488326
   #bigMount 1796216394346
 
+  #insane 1796419472674
+  #fica 1796457120377
   #crown 1796402621054
   #valley 1796403604303
-  
-  debug_seed: 1796216394346
+  #tornanti 1796419545454
+  #monteBaldo 1796481788048
+
+  #buggone 1796482309690
+  debug_seed: 1796481788048
   lock_seed: true

@@ -67,6 +67,11 @@ export type TerrainData = {
     outer: MeshData
 }
 
+export type TerrainComplex = {
+    data: TerrainData
+    slopes: number[]
+}
+
 export type MeshData = {
     positions: Float32Array
     indices: Uint32Array
@@ -131,6 +136,11 @@ export type TerrainIndices = {
 export type TerrainColors = {
     inner: Float32Array,
     outer: Float32Array
+}
+
+export type TerrainColorData = {
+    colors: TerrainColors,
+    slopes: number[]
 }
 
 //!SECTION

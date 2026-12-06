@@ -1,11 +1,11 @@
 import { genTerrainVertices } from "./terrainVertices"
 import { getTerrainHeight } from "./terrainHeightmap"
-import { getPositions, getIndices, getColors, getTerrainData } from "./terrainMesh"
+import { getPositions, getIndices, getColors, getTerrainComplex } from "./terrainMesh"
 
-import type { MeshData, TerrainColors, TerrainData, TerrainIndices, TerrainPositions, TerrainVertices, TerrainVtx, TrackData } from "../../shared/types"
+import type { TerrainColorData, TerrainComplex, TerrainIndices, TerrainPositions, TerrainVertices, TrackData } from "../../shared/types"
 
 //FUNCTION - genTerrain()
-export function genTerrain(random: () => number, trackData: TrackData): TerrainData {
+export function genTerrain(random: () => number, trackData: TrackData): TerrainComplex {
     const terrainVertices: TerrainVertices = genTerrainVertices(random, trackData)
 
     getTerrainHeight(random, terrainVertices)
@@ -14,8 +14,9 @@ export function genTerrain(random: () => number, trackData: TrackData): TerrainD
 
     const indices: TerrainIndices = getIndices(terrainVertices, trackData)
 
-    const colors : TerrainColors = getColors(terrainVertices, indices, random)
+    const colorData: TerrainColorData = getColors(terrainVertices, indices, random)
 
-    const terrainData: TerrainData = getTerrainData(positions, indices, colors)
-    return terrainData
+    const terrainComplex: TerrainComplex = getTerrainComplex(positions, indices, colorData)
+
+    return terrainComplex
 }
