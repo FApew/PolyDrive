@@ -4,7 +4,7 @@ game:
 
   modules_number: 2
 
-  shadow_quality: 8192
+  shadow_quality: 4096
 
   codes_length: 5
   username_length: 20
@@ -247,6 +247,10 @@ debug:
   show_terrain_faces: true
   
   show_pivots: false
+
+  show_object_points: false
+
+  show_object_models: true
 
   show_turn_lines: false
 

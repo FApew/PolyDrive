@@ -4,15 +4,14 @@ import type { TerrainIndices, TerrainPositions, TerrainVertices, TrackData, Terr
 import { config } from "./config"
 import { createNoise2D } from "simplex-noise"
 
-const grass = ["#94d41b", "#8fcc1d", "#98da20", "#91d317"]
+export const grass = ["#94d41b", "#8fcc1d", "#98da20", "#91d317"]
 const rock = ["#807b75", "#6c6863", "#817e7b", "#6d6a66"]
-const sand = ["#decfac"]
+export const sand = ["#decfac"]
 const dirt = ["#a8906d", "#b4985a"]
-const forest = ["#4faa1e", "#53b81c", "#4da81c", "#66b31f"]
-const orange = ["#b6612f", "#c26c0a", "#e36804"]
-const birch = ["#b5f85c", "#b1ee55", "#b3ee66", "#c0ff6d"]
-const blossom = ["#df8a94", "#dea3ae", "#d18b95"]
-
+export const forest = ["#4faa1e", "#53b81c", "#4da81c", "#66b31f"]
+export const orange = ["#b6612f", "#c26c0a", "#e36804"]
+export const birch = ["#b5f85c", "#b1ee55", "#b3ee66", "#c0ff6d"]
+export const blossom = ["#df8a94", "#dea3ae", "#d18b95"]
 
 //fun - getTerrainData()
 export function getTerrainComplex(positions: TerrainPositions, indices: TerrainIndices, colorData: TerrainColorData): TerrainComplex {

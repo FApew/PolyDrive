@@ -24,12 +24,13 @@ export function genTerrainVertices(random: () => number, trackData: TrackData): 
         const k = 1 / (3*l) * dim
         for (let i = 0; i <= l; i++) {
             for (let j = 0; j <= l; j++) {
-                const v = new THREE.Vector3((i / l) * dim - dim/2, 0, (j / l) * dim - dim/2)
+                const x = (i / l) * dim - dim/2
+                const z = (j / l) * dim - dim/2
 
                 let minDist = Infinity, minIdx = 0
                 trackData.centerlinePoses.forEach((p, idx) => {
-                    const dx = v.x - p.x
-                    const dz = v.z - p.z
+                    const dx = x - p.x
+                    const dz = z - p.z
                     const dist2 = dx*dx + dz*dz
                     if (dist2 < minDist) {
                         minDist = dist2
@@ -38,7 +39,7 @@ export function genTerrainVertices(random: () => number, trackData: TrackData): 
                 })
 
                 minDist = Math.sqrt(minDist)
-                v.y = trackData.centerlinePoses[minIdx]!.y
+                const y = trackData.centerlinePoses[minIdx]!.y
 
                 let s = 1
 
@@ -48,7 +49,9 @@ export function genTerrainVertices(random: () => number, trackData: TrackData): 
                 if (minDist > 150 && minDist <= 300) s = 16
                 if (minDist > 300) s = 32
 
-                if (i % s != 0|| j % s != 0) continue
+                if (i % s != 0 || j % s != 0) continue
+
+                const v = new THREE.Vector3(x, y, z)
 
                 if (i != 0 && j != 0 && i != l && j != l) {
                     v.x += random()*k*s

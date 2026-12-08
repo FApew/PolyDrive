@@ -5,6 +5,7 @@ import type { Debug, TerrainComplex, TerrainData, TrackData, WorldManifest, Worl
 
 import { genTrack } from "./track"
 import { genTerrain } from "./terrain"
+import { genObjects } from "./objects"
 import { getDebugs } from "./debug"
 
 import { config } from "./config"
@@ -29,7 +30,7 @@ class RoomWorld {
 
     terrain: TerrainData
     track: TrackData
-    //objects: WorldObject[]
+    objects: WorldObject[]
 
     //fun - constructor()
     constructor(id: string, seed: number) {
@@ -48,7 +49,7 @@ class RoomWorld {
         const complex: TerrainComplex = genTerrain(this.random, this.track)
         this.terrain = complex.data
 
-        //this.objects = genObjects(this.random, this.terrain, this.track)
+        this.objects = genObjects(this.random, this.terrain, this.track)
 
         this.debug = getDebugs()
     }
@@ -68,7 +69,7 @@ export function createWorld(id: string, seed: number): WorldManifest {
         id, seed,
         terrain: roomWorld.terrain,
         track: roomWorld.track,
-        objects: [],
+        objects: roomWorld.objects,
         debug: roomWorld.debug
     }
 

@@ -1,6 +1,20 @@
-import type { CarModelName } from "../../shared/types"
+import * as THREE from "three"
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js"
+
+import type { CarModelName, WorldObjectType } from "../../shared/types"
 
 export const modelList: CarModelName[] = ["giulia", "f40", "targa4s"]
+
+const objectModelsLoader = new GLTFLoader()
+const [forest0Model, forest1Model] = await Promise.all([
+    objectModelsLoader.loadAsync("/models/forest0.glb"),
+    objectModelsLoader.loadAsync("/models/forest1.glb")
+])
+
+export const objectModels: Record<string, THREE.Group> = {
+    "forest0": forest0Model.scene,
+    "forest1": forest1Model.scene
+}
 
 export const imgs: Record<CarModelName, string> = {
     "giulia": "/imgs/alfa.svg",

@@ -23,15 +23,17 @@ export async function gameSceneInit(): Promise<void> {
     sun.castShadow = true
     sun.shadow.mapSize.set(config.game.shadow_quality, config.game.shadow_quality)
     sun.shadow.bias = -0.0002
-    sun.shadow.normalBias = 0.5
-    const shadowExtent = config.terrain.size.max / Math.SQRT2 * 1.1
-    sun.position.set(-shadowExtent, shadowExtent, shadowExtent)
+    sun.shadow.normalBias = 0.05
+    const shadowExtent = 250
+    const sunOffset = new THREE.Vector3(-shadowExtent, shadowExtent, shadowExtent)
+    sun.position.copy(sunOffset)
+    scene.add(sun.target)
     sun.shadow.camera.left = -shadowExtent
     sun.shadow.camera.right = shadowExtent
     sun.shadow.camera.top = shadowExtent
     sun.shadow.camera.bottom = -shadowExtent
     sun.shadow.camera.near = 0.1
-    sun.shadow.camera.far = config.terrain.size.max * 2.2
+    sun.shadow.camera.far = shadowExtent * 4
     sun.shadow.camera.updateProjectionMatrix()
     scene.add(sun)
 
@@ -89,6 +91,7 @@ export async function gameSceneInit(): Promise<void> {
     cameraMain.controls = controls
 
     let lastFrame = 0, accumulator = 0
+    const shadowCenter = new THREE.Vector3()
 
     //fun - gameLoop()
     function gameLoop(currentFrame: number): void {
@@ -108,6 +111,10 @@ export async function gameSceneInit(): Promise<void> {
         }
 
         controls.update()
+        shadowCenter.copy(cameraMain.object!.position)
+        shadowCenter.y = 0
+        sun.target.position.copy(shadowCenter)
+        sun.position.copy(shadowCenter).add(sunOffset)
         gameRenderer?.render(scene, cameraMain.object!)
         gameLabelRenderer?.render(scene, cameraMain.object!)
         gameStats?.end()

@@ -1,8 +1,9 @@
 import * as THREE from "three"
 
-import type { MeshData, Point, Segment, Sidelines, TerrainData } from "../../shared/types"
+import type { MeshData, Point, Segment, Sidelines, TerrainData, WorldObject, WorldObjectType } from "../../shared/types"
 
 import { config } from "../../shared/YAMLConfigs"
+import { objectModels } from "./assetsLoader"
 
 //debugFun - debugShowPoints()
 export function debugShowPoints(points: Point[], centerline: THREE.Vector3[], scene: THREE.Scene): void {
@@ -121,6 +122,110 @@ export function debugShowPivots(pivots: THREE.Vector3[], centerline: THREE.Vecto
     })
 }
 
+//debugFun - debugShowObjectsPoints()
+export function debugShowObjectsPoints(objects: WorldObject[], scene: THREE.Scene): void {
+    if (objects.length === 0) return
+
+    const markerGeometry = new THREE.BoxGeometry(1, 1, 1)
+    const markerMaterial = new THREE.MeshBasicMaterial({ color: 0x0000ff })
+    const markers = new THREE.InstancedMesh(markerGeometry, markerMaterial, objects.length)
+    const marker = new THREE.Object3D()
+    const linePositions = new Float32Array(objects.length * 6)
+
+    objects.forEach((object, idx) => {
+        const { x, y, z } = object.position
+        marker.position.set(x, y + 10, z)
+        marker.updateMatrix()
+        markers.setMatrixAt(idx, marker.matrix)
+
+        const offset = idx * 6
+        linePositions[offset] = x
+        linePositions[offset + 1] = y + 10
+        linePositions[offset + 2] = z
+        linePositions[offset + 3] = x
+        linePositions[offset + 4] = y
+        linePositions[offset + 5] = z
+    })
+
+    markers.instanceMatrix.needsUpdate = true
+    markers.name = "ObjectPoints"
+
+    const lineGeometry = new THREE.BufferGeometry()
+    lineGeometry.setAttribute("position", new THREE.BufferAttribute(linePositions, 3))
+    const lines = new THREE.LineSegments(lineGeometry, new THREE.LineBasicMaterial({ color: 0x0000ff }))
+    lines.name = "ObjectPointLines"
+
+    scene.add(markers)
+    scene.add(lines)
+}
+
+//debugFun - debugShowObjectsModels()
+export function debugShowObjectsModels(objects: WorldObject[], scene: THREE.Scene): void {
+    if (objects.length === 0) return
+
+    const chunkSize = 250
+    const modelGroups = new Map<string, {
+        model: THREE.Group
+        inverseModelMatrix: THREE.Matrix4
+        chunks: Map<string, THREE.Matrix4[]>
+    }>()
+
+    objects.forEach((object) => {
+        let modelGroup = modelGroups.get(object.type)
+        if (!modelGroup) {
+            const model = objectModels[object.type]!
+
+            if (!model) return
+
+            model.updateMatrixWorld(true)
+            modelGroup = {
+                model,
+                inverseModelMatrix: model.matrixWorld.clone().invert(),
+                chunks: new Map()
+            }
+            modelGroups.set(object.type, modelGroup)
+        }
+
+        const chunkX = Math.floor(object.position.x / chunkSize)
+        const chunkZ = Math.floor(object.position.z / chunkSize)
+        const chunkKey = `${chunkX}:${chunkZ}`
+        let transforms = modelGroup.chunks.get(chunkKey)
+        if (!transforms) {
+            transforms = []
+            modelGroup.chunks.set(chunkKey, transforms)
+        }
+
+        transforms.push(new THREE.Matrix4().compose(
+            object.position,
+            new THREE.Quaternion().setFromEuler(new THREE.Euler(0, object.rotation, 0)),
+            new THREE.Vector3(object.scale, object.scale, object.scale)
+        ))
+    })
+
+    modelGroups.forEach(({ model, inverseModelMatrix, chunks }, type) => {
+        model.traverse((child) => {
+            if (!(child instanceof THREE.Mesh)) return
+
+            const meshTransform = inverseModelMatrix.clone().multiply(child.matrixWorld)
+            chunks.forEach((transforms, chunkKey) => {
+                const instances = new THREE.InstancedMesh(child.geometry, child.material, transforms.length)
+                instances.name = `ObjectModels:${type}:${child.name || "mesh"}:${chunkKey}`
+                instances.frustumCulled = true
+                instances.castShadow = true
+                instances.receiveShadow = true
+
+                transforms.forEach((transform, index) => {
+                    instances.setMatrixAt(index, transform.clone().multiply(meshTransform))
+                })
+
+                instances.instanceMatrix.needsUpdate = true
+                instances.computeBoundingSphere()
+                scene.add(instances)
+            })
+        })
+    })
+}
+
 //debugFun - debugShowSidelines()
 export function debugShowSidelines(sidelines: Sidelines, scene: THREE.Scene): void {
 
@@ -199,9 +304,9 @@ export function debugShowTerrainMesh(terrain: TerrainData, scene: THREE.Scene): 
 
     //fun - addTerrainPart()
     function addTerrainPart(data: MeshData, name: string, wireframeColor: number): void {
-        const positions = new Float32Array(data.positions)
-        const indices = new Uint32Array(data.indices)
-        const colors = new Float32Array(data.colors)
+        const positions = asFloat32Array(data.positions)
+        const indices = asUint32Array(data.indices)
+        const colors = asFloat32Array(data.colors)
         if (positions.length === 0 || indices.length === 0) return
 
         const showFaces = config.debug.show_terrain_faces
@@ -233,11 +338,7 @@ export function debugShowTerrainMesh(terrain: TerrainData, scene: THREE.Scene): 
         })
         const terrainMesh = new THREE.Mesh(geometry, material)
         terrainMesh.name = name
-        terrainMesh.castShadow = true
         terrainMesh.receiveShadow = true
-        terrainMesh.customDepthMaterial = new THREE.MeshDepthMaterial({
-            side: THREE.DoubleSide
-        })
         scene.add(terrainMesh)
     }
 }
@@ -255,4 +356,12 @@ function getClosestY(point: THREE.Vector3, centerline: THREE.Vector3[]): number 
     }
 
     return centerline[idx]!.y
+}
+
+function asFloat32Array(data: Float32Array | ArrayBuffer): Float32Array {
+    return data instanceof Float32Array ? data : new Float32Array(data)
+}
+
+function asUint32Array(data: Uint32Array | ArrayBuffer): Uint32Array {
+    return data instanceof Uint32Array ? data : new Uint32Array(data)
 }

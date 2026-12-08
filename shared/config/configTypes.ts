@@ -28,6 +28,8 @@ export type GameConfig = {
         show_terrain_mesh: boolean
         show_terrain_faces: boolean
         show_pivots: boolean
+        show_object_points: boolean
+        show_object_models: boolean
         show_turn_lines: boolean
         show_road_sections: 2 | 1 | 0
 

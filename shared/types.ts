@@ -85,14 +85,14 @@ export type TrackData = {
     modeNodes: ModeNodes
 }
 
-export type WorldObjectModelName = "rock"
+export type WorldObjectType = "forest" | "birch" | "orange" | "blossom" | "plains"
 
 export type WorldObject = {
     id: number,
-    model: WorldObjectModelName,
+    type: string,
     position: THREE.Vector3,
-    rotation: THREE.Quaternion,
-    scale: THREE.Vector3
+    rotation: number,
+    scale: number
 }
 
 export type Debug = {
