@@ -22,6 +22,7 @@ export const params = new URLSearchParams(window.location.search)
 
 //note - scene
 export const scene = new THREE.Scene()
+export const objectLods: { lod: THREE.LOD; positions: Float32Array }[] = []
 
 //note - CameraMain
 export const cameraMain: CameraMain = {

@@ -3,7 +3,7 @@ import { CSS2DRenderer } from "three/addons/renderers/CSS2DRenderer.js"
 import Stats from "stats.js"
 import { OrbitControls } from "three/addons/controls/OrbitControls.js"
 
-import { scene, cameraMain, audioMain } from "./runtime"
+import { scene, cameraMain, audioMain, objectLods } from "./runtime"
 
 import { config } from "../../shared/YAMLConfigs"
 
@@ -14,26 +14,30 @@ let gameLabelRenderer: CSS2DRenderer | undefined
 let gameStats: Stats | undefined
 let gameResizeHandler: (() => void) | undefined
 
+const isMobile = window.matchMedia("(pointer: coarse)").matches
+let shadowDistance = 500
+
 //FUNCTION - gameSceneInit()
 export async function gameSceneInit(): Promise<void> {
-    scene.background = new THREE.Color(0x071431)
+    objectLods.length = 0
+    scene.background = new THREE.Color(0x10182E)
 
     const sun = new THREE.DirectionalLight(0xffffff, 3)
     sun.name = "Sun"
     sun.castShadow = true
-    sun.shadow.mapSize.set(config.game.shadow_quality, config.game.shadow_quality)
-    sun.shadow.bias = -0.0002
-    sun.shadow.normalBias = 0.05
-    const shadowExtent = 250
-    const sunOffset = new THREE.Vector3(-shadowExtent, shadowExtent, shadowExtent)
+    const shadowQuality = config.game.shadow_quality
+    sun.shadow.mapSize.set(shadowQuality, shadowQuality)
+    sun.shadow.bias = -0.0005
+    sun.shadow.normalBias = 0.1
+    const sunOffset = new THREE.Vector3(-shadowDistance, shadowDistance, shadowDistance)
     sun.position.copy(sunOffset)
     scene.add(sun.target)
-    sun.shadow.camera.left = -shadowExtent
-    sun.shadow.camera.right = shadowExtent
-    sun.shadow.camera.top = shadowExtent
-    sun.shadow.camera.bottom = -shadowExtent
+    sun.shadow.camera.left = -shadowDistance
+    sun.shadow.camera.right = shadowDistance
+    sun.shadow.camera.top = shadowDistance
+    sun.shadow.camera.bottom = -shadowDistance
     sun.shadow.camera.near = 0.1
-    sun.shadow.camera.far = shadowExtent * 4
+    sun.shadow.camera.far = shadowDistance * 4
     sun.shadow.camera.updateProjectionMatrix()
     scene.add(sun)
 
@@ -113,6 +117,20 @@ export async function gameSceneInit(): Promise<void> {
         controls.update()
         shadowCenter.copy(cameraMain.object!.position)
         shadowCenter.y = 0
+        objectLods.forEach(({ lod, positions }) => {
+            let hasNearbyObject = false
+            for (let index = 0; index < positions.length; index += 2) {
+                const dx = positions[index]! - shadowCenter.x
+                const dz = positions[index + 1]! - shadowCenter.z
+                if (dx * dx + dz * dz <= shadowDistance * shadowDistance) {
+                    hasNearbyObject = true
+                    break
+                }
+            }
+            const showSprites = !hasNearbyObject
+            lod.levels[0]!.object.visible = !showSprites
+            lod.levels[1]!.object.visible = showSprites
+        })
         sun.target.position.copy(shadowCenter)
         sun.position.copy(shadowCenter).add(sunOffset)
         gameRenderer?.render(scene, cameraMain.object!)

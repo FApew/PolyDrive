@@ -85,7 +85,7 @@ export type TrackData = {
     modeNodes: ModeNodes
 }
 
-export type WorldObjectType = "forest" | "birch" | "orange" | "blossom" | "plains"
+export type WorldObjectType = "forest" | "birch" | "orange" | "blossom" | "sand" | "dirt" |"plains"
 
 export type WorldObject = {
     id: number,

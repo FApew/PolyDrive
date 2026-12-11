@@ -1,10 +1,10 @@
 game:
-  default_fps: 30
+  default_fps: 240
   physics_fps: 15
 
   modules_number: 2
 
-  shadow_quality: 4096
+  shadow_quality: 8192
 
   codes_length: 5
   username_length: 20
@@ -228,7 +228,7 @@ settings:
     default: 20
 
 debug:
-  insta_ready: false
+  insta_ready: true
 
   show_cannon_debugger: false
 
@@ -280,7 +280,8 @@ debug:
   #valley 1796403604303
   #tornanti 1796419545454
   #monteBaldo 1796481788048
+  #valDadige 1796993564310
 
   #buggone 1796482309690
-  debug_seed: 1796481788048
+  debug_seed: 1797000244828
   lock_seed: true

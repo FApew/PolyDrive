@@ -4,10 +4,10 @@ import type { TerrainIndices, TerrainPositions, TerrainVertices, TrackData, Terr
 import { config } from "./config"
 import { createNoise2D } from "simplex-noise"
 
-export const grass = ["#94d41b", "#8fcc1d", "#98da20", "#91d317"]
-const rock = ["#807b75", "#6c6863", "#817e7b", "#6d6a66"]
+const grass = ["#94d41b", "#8fcc1d", "#98da20", "#91d317"]
+export const rock = ["#807b75", "#6c6863", "#817e7b", "#6d6a66"]
 export const sand = ["#decfac"]
-const dirt = ["#a8906d", "#b4985a"]
+export const dirt = ["#89603f", "#986d49"]
 export const forest = ["#4faa1e", "#53b81c", "#4da81c", "#66b31f"]
 export const orange = ["#b6612f", "#c26c0a", "#e36804"]
 export const birch = ["#b5f85c", "#b1ee55", "#b3ee66", "#c0ff6d"]
@@ -199,7 +199,7 @@ export function getColors(
             }
 
             case "rally": {
-                if (val > -0.3 && vtx.dist < 30) {
+                if (val > 0.2 && vtx.dist < 60) {
                     color = new THREE.Color(dirt[getRandomIdx(dirt)])
                 } else if (val < -0.5) {
                     color = new THREE.Color(forest[getRandomIdx(forest)])

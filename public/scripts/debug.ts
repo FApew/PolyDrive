@@ -3,7 +3,15 @@ import * as THREE from "three"
 import type { MeshData, Point, Segment, Sidelines, TerrainData, WorldObject, WorldObjectType } from "../../shared/types"
 
 import { config } from "../../shared/YAMLConfigs"
-import { objectModels } from "./assetsLoader"
+import { objectModels, objectSpriteTextures } from "./assetsLoader"
+import { objectLods } from "./runtime"
+
+const isMobile = window.matchMedia("(pointer: coarse)").matches
+
+const objectModelSizes = new Map<string, THREE.Vector3>()
+const objectSpriteGeometry = new THREE.PlaneGeometry(1, 1)
+const objectSpriteMaterials = new Map<string, THREE.MeshBasicMaterial>()
+const objectGroundSink = 0.15
 
 //debugFun - debugShowPoints()
 export function debugShowPoints(points: Point[], centerline: THREE.Vector3[], scene: THREE.Scene): void {
@@ -161,53 +169,146 @@ export function debugShowObjectsPoints(objects: WorldObject[], scene: THREE.Scen
 
 //debugFun - debugShowObjectsModels()
 export function debugShowObjectsModels(objects: WorldObject[], scene: THREE.Scene): void {
+    objectLods.length = 0
     if (objects.length === 0) return
 
     const chunkSize = 250
     const modelGroups = new Map<string, {
         model: THREE.Group
         inverseModelMatrix: THREE.Matrix4
-        chunks: Map<string, THREE.Matrix4[]>
+        chunks: Map<string, {
+            objects: WorldObject[]
+            transforms: THREE.Matrix4[]
+        }>
     }>()
 
-    objects.forEach((object) => {
-        let modelGroup = modelGroups.get(object.type)
+    objects.forEach((obj, idx) => {
+        if (idx % 2 == 0 && isMobile) return
+
+        const model = objectModels[obj.type]
+        if (!model) return
+
+        let modelGroup = modelGroups.get(obj.type)
         if (!modelGroup) {
-            const model = objectModels[object.type]!
-
-            if (!model) return
-
             model.updateMatrixWorld(true)
             modelGroup = {
                 model,
                 inverseModelMatrix: model.matrixWorld.clone().invert(),
                 chunks: new Map()
             }
-            modelGroups.set(object.type, modelGroup)
+            modelGroups.set(obj.type, modelGroup)
         }
 
-        const chunkX = Math.floor(object.position.x / chunkSize)
-        const chunkZ = Math.floor(object.position.z / chunkSize)
+        const chunkX = Math.floor(obj.position.x / chunkSize)
+        const chunkZ = Math.floor(obj.position.z / chunkSize)
         const chunkKey = `${chunkX}:${chunkZ}`
         let transforms = modelGroup.chunks.get(chunkKey)
         if (!transforms) {
-            transforms = []
+            transforms = { objects: [], transforms: [] }
             modelGroup.chunks.set(chunkKey, transforms)
         }
 
-        transforms.push(new THREE.Matrix4().compose(
-            object.position,
-            new THREE.Quaternion().setFromEuler(new THREE.Euler(0, object.rotation, 0)),
-            new THREE.Vector3(object.scale, object.scale, object.scale)
+        transforms.objects.push(obj)
+        transforms.transforms.push(new THREE.Matrix4().compose(
+            new THREE.Vector3(obj.position.x, obj.position.y - objectGroundSink, obj.position.z),
+            new THREE.Quaternion().setFromEuler(new THREE.Euler(0, obj.rotation, 0)),
+            new THREE.Vector3(obj.scale, obj.scale, obj.scale)
         ))
     })
 
     modelGroups.forEach(({ model, inverseModelMatrix, chunks }, type) => {
-        model.traverse((child) => {
-            if (!(child instanceof THREE.Mesh)) return
+        const spriteTexture = objectSpriteTextures[type]
+        let size = objectModelSizes.get(type)
+        if (spriteTexture && !size) {
+            const bounds = new THREE.Box3().setFromObject(model).applyMatrix4(inverseModelMatrix)
+            size = bounds.getSize(new THREE.Vector3())
+            objectModelSizes.set(type, size)
+        }
 
-            const meshTransform = inverseModelMatrix.clone().multiply(child.matrixWorld)
-            chunks.forEach((transforms, chunkKey) => {
+        let spriteMaterial = objectSpriteMaterials.get(type)
+        if (spriteTexture && !spriteMaterial) {
+            spriteMaterial = new THREE.MeshBasicMaterial({
+                map: spriteTexture,
+                transparent: true,
+                alphaTest: 0.1,
+                side: THREE.DoubleSide
+            })
+            spriteMaterial.onBeforeCompile = (shader): void => {
+                shader.vertexShader = shader.vertexShader.replace(
+                    "#include <project_vertex>",
+                    `vec4 mvPosition = modelViewMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
+                    mvPosition.xy += position.xy * vec2(
+                        length(instanceMatrix[0].xyz),
+                        length(instanceMatrix[1].xyz)
+                    );
+                    gl_Position = projectionMatrix * mvPosition;`
+                )
+            }
+            spriteMaterial.customProgramCacheKey = (): string => "instanced-billboard"
+            objectSpriteMaterials.set(type, spriteMaterial)
+        }
+
+        chunks.forEach(({ objects, transforms }, chunkKey) => {
+            const [chunkX, chunkZ] = chunkKey.split(":").map(Number)
+            const originX = (chunkX! + 0.5) * chunkSize
+            const originZ = (chunkZ! + 0.5) * chunkSize
+            const lod = spriteTexture ? new THREE.LOD() : undefined
+            const modelContainer = lod ? new THREE.Group() : scene
+            const localize = lod
+                ? new THREE.Matrix4().makeTranslation(-originX, 0, -originZ)
+                : undefined
+
+            if (lod) {
+                lod.autoUpdate = false
+                lod.position.set(originX, 0, originZ)
+                const spriteContainer = new THREE.Group()
+
+                const spriteObjects = objects.filter((obj, idx) => {
+                    return idx % 2 == 0 && obj.type != "plains1"
+                })
+
+                const spriteInstances = new THREE.InstancedMesh(
+                    objectSpriteGeometry,
+                    spriteMaterial!,
+                    spriteObjects.length
+                )
+                spriteInstances.name = `ObjectSprites:${type}:${chunkKey}`
+                const spriteTransform = new THREE.Object3D()
+
+                spriteObjects.forEach((object, index) => {
+                    spriteTransform.position.set(
+                        object.position.x - originX,
+                        object.position.y - objectGroundSink + size!.y * object.scale / 2,
+                        object.position.z - originZ
+                    )
+                    spriteTransform.scale.set(
+                        size!.x * object.scale,
+                        size!.y * object.scale,
+                        1
+                    )
+                    spriteTransform.updateMatrix()
+                    spriteInstances.setMatrixAt(index, spriteTransform.matrix)
+                })
+
+                spriteInstances.instanceMatrix.needsUpdate = true
+                spriteInstances.computeBoundingSphere()
+                spriteContainer.add(spriteInstances)
+
+                lod.addLevel(modelContainer, 0)
+                lod.addLevel(spriteContainer, 10)
+                const positions = new Float32Array(objects.length * 2)
+                objects.forEach((object, index) => {
+                    positions[index * 2] = object.position.x
+                    positions[index * 2 + 1] = object.position.z
+                })
+                objectLods.push({ lod, positions })
+                scene.add(lod)
+            }
+
+            model.traverse((child) => {
+                if (!(child instanceof THREE.Mesh)) return
+
+                const meshTransform = inverseModelMatrix.clone().multiply(child.matrixWorld)
                 const instances = new THREE.InstancedMesh(child.geometry, child.material, transforms.length)
                 instances.name = `ObjectModels:${type}:${child.name || "mesh"}:${chunkKey}`
                 instances.frustumCulled = true
@@ -215,12 +316,14 @@ export function debugShowObjectsModels(objects: WorldObject[], scene: THREE.Scen
                 instances.receiveShadow = true
 
                 transforms.forEach((transform, index) => {
-                    instances.setMatrixAt(index, transform.clone().multiply(meshTransform))
+                    const matrix = transform.clone().multiply(meshTransform)
+                    if (localize) matrix.premultiply(localize)
+                    instances.setMatrixAt(index, matrix)
                 })
 
                 instances.instanceMatrix.needsUpdate = true
                 instances.computeBoundingSphere()
-                scene.add(instances)
+                modelContainer.add(instances)
             })
         })
     })
@@ -338,6 +441,7 @@ export function debugShowTerrainMesh(terrain: TerrainData, scene: THREE.Scene): 
         })
         const terrainMesh = new THREE.Mesh(geometry, material)
         terrainMesh.name = name
+        terrainMesh.castShadow = true
         terrainMesh.receiveShadow = true
         scene.add(terrainMesh)
     }

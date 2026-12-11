@@ -6,9 +6,6 @@ import { genTrackCenterline } from "./trackCenterline"
 import { getCenterlineHeight } from "./trackHeightmap"
 import { getSideLines } from "./trackSidelines"
 
-import { config } from "./config"
-const cfg = config.track
-
 //FUNCTION - genTrack()
 export function genTrack(random: () => number, dimension: number, seed: number): TrackData {
 
