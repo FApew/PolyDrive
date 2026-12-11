@@ -228,7 +228,7 @@ settings:
     default: 20
 
 debug:
-  insta_ready: true
+  insta_ready: false
 
   show_cannon_debugger: false
 
@@ -284,4 +284,4 @@ debug:
 
   #buggone 1796482309690
   debug_seed: 1797000244828
-  lock_seed: true
+  lock_seed: false
