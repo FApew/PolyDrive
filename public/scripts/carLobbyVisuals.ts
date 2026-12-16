@@ -1,11 +1,10 @@
-
 import * as THREE from "three"
 import { CSS2DObject } from "three/addons/renderers/CSS2DRenderer.js"
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js"
-
-import type { CarModelName } from "../../shared/types"
-import { config } from "../../shared/YAMLConfigs"
 import { EngineAudio } from "./engineAudio"
+import type { CarModelName } from "../../shared/types"
+
+import { config } from "../../shared/YAMLConfigs"
 
 // GLTF Loader
 const modelsLoader = new GLTFLoader()

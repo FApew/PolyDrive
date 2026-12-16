@@ -3,16 +3,22 @@ import { dirname, join } from "path"
 import { createServer } from "http"
 import { fileURLToPath } from "url"
 import { Server } from "socket.io"
+import { initializePhysics, createWorld, destroyWorld } from "./private/ts/physics"
+import type { LobbyPlayer, CarVisuals, DefaultChange, RoomState, WorldManifest } from "./shared/types"
 
-import type { Room, LobbyPlayer, CarVisuals, DefaultChange, RoomState, WorldManifest } from "./shared/types"
+import { config } from "./private/ts/config"
+
+type Room = {
+    code: string,
+    leader: string,
+    playerList: LobbyPlayer[],
+    state: RoomState,
+    manifest: WorldManifest | null
+}
 
 //SECTION - General Server Init
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = dirname(__filename)
-
-import { config } from "./private/ts/config"
-
-import { initializePhysics, createWorld, destroyWorld } from "./private/ts/physics"
 
 const PORT = process.env.PORT || 3000
 
@@ -35,14 +41,14 @@ const playerRecord: Record<string, string> = {}
 function generateCode(length: number = config.game.codes_length): string {
     const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
 
-    let ret
+    let code
     do {
         const random = new Uint32Array(length)
         crypto.getRandomValues(random)
-        ret = Array.from(random, (n) => {return chars[n % chars.length]}).join("")
-    } while (Object.hasOwn(roomRecord, ret))
+        code = Array.from(random, (n) => {return chars[n % chars.length]}).join("")
+    } while (Object.hasOwn(roomRecord, code))
 
-    return ret
+    return code
 }
 
 //fun - createRoom()

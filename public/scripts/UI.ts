@@ -1,17 +1,11 @@
 import * as THREE from "three"
 import iro from "@jaames/iro"
-
-import {
-    currentCarVisuals,
-    createLobby, joinLobby, leaveLobby,
-    topRightInfo,
-    changeUsername, changeReadyState, changeModel, changeColor
-} from "./lobby"
-
-import { config } from "../../shared/YAMLConfigs"
+import { currentCarVisuals, createLobby, joinLobby, leaveLobby, topRightInfo, changeUsername, changeReadyState, changeModel, changeColor } from "./lobby"
 import { imgs, modelList } from "./assetsLoader"
 import { volumes } from "./runtime"
 import type { CarModelName, SettingsIDs } from "../../shared/types"
+
+import { config } from "../../shared/YAMLConfigs"
 
 //note - HTML Elements
 const join_ready = document.getElementById("join") as HTMLDivElement

@@ -1,10 +1,9 @@
 import * as THREE from "three"
-
-import type { TerrainData, TrackData, WorldObject, WorldObjectType } from "../../shared/types"
-import { config } from "./config"
 import { createGroundRaycaster } from "./objectsRaycaster"
-
 import { dirt, sand, forest, birch, orange, blossom } from "./terrainMesh"
+import type { TerrainData, TrackData, WorldObject, WorldObjectType } from "../../shared/types"
+
+import { config } from "./config"
 
 export function genObjects(random: () => number, terrainData: TerrainData, trackData: TrackData): WorldObject[] {
     const n = Math.round(300 * trackData.size / config.terrain.size.max)

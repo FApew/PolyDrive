@@ -1,6 +1,6 @@
 import { createNoise2D } from "simplex-noise"
-
 import type { TerrainVertices } from "../../shared/types"
+
 import { config } from "./config"
 
 export function getTerrainHeight(random: () => number, terrainVertices: TerrainVertices): void {

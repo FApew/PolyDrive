@@ -16,11 +16,13 @@ terrain:
   size: {min: 1200, max: 1700}
   mesh_main_density: 0.009
   slope: 0.45
-  sand_freq: 900
 
 road:
-  elevation: 2.3
-  thickness: 3.2
+  marking_width: 0.16
+  marking_height: 0.04
+  edge_marking_inset: 0.3
+  asphalt_roughness: 0.95
+  marking_roughness: 0.8
 
 lobby: 
   orbit_constraints:
@@ -88,7 +90,6 @@ track:
   center: 0.3
 
   max_tilt: 0.1
-  heightmap_smoothness: 100
   max_slope: 0.3
 
   max_tries: 10
@@ -97,6 +98,12 @@ track:
     segment_weight: 1
 
     track_width: 7
+    road_visuals:
+      asphalt_color: 0x50514d
+      edge_marking_color: 0xf3f0e5
+      center_marking_color: 0xf3f0e5
+      center_dash_length: 4
+      center_dash_gap: 5
 
     max_anchor_per_segment: 2
     multiple_anchors_chance: 0.3
@@ -115,6 +122,12 @@ track:
     segment_weight: 3
 
     track_width: 12.5
+    road_visuals:
+      asphalt_color: 0x3f4140
+      edge_marking_color: 0xe65050
+      center_marking_color: null
+      center_dash_length: 4
+      center_dash_gap: 5
 
     max_anchor_per_segment: 4
     multiple_anchors_chance: 0.8
@@ -133,6 +146,12 @@ track:
     segment_weight: 1
 
     track_width: 5
+    road_visuals:
+      asphalt_color: 0x6b635e
+      edge_marking_color: null
+      center_marking_color: 0xe7e2d4
+      center_dash_length: 4
+      center_dash_gap: 5
 
     max_anchor_per_segment: 3
     multiple_anchors_chance: 0.7
@@ -151,6 +170,12 @@ track:
     segment_weight: 2
 
     track_width: 10
+    road_visuals:
+      asphalt_color: 0x484a47
+      edge_marking_color:  0x56c8d8
+      center_marking_color: null
+      center_dash_length: 4
+      center_dash_gap: 6
 
     max_anchor_per_segment: 2
     multiple_anchors_chance: 0.2
@@ -169,6 +194,12 @@ track:
     segment_weight: 2
 
     track_width: 5
+    road_visuals:
+      asphalt_color: 0x56554f
+      edge_marking_color: 0xe5e5e5
+      center_marking_color: 0xf0d348
+      center_dash_length: 4
+      center_dash_gap: 0
 
     max_anchor_per_segment: 2
     multiple_anchors_chance: 0.8
@@ -187,6 +218,12 @@ track:
     segment_weight: 2
 
     track_width: 10
+    road_visuals:
+      asphalt_color: 0x3c3f3d
+      edge_marking_color: 0xf3f0e5
+      center_marking_color: 0xf3f0e5
+      center_dash_length: 3
+      center_dash_gap: 0
 
     max_anchor_per_segment: 2
     multiple_anchors_chance: 0.8
@@ -205,6 +242,12 @@ track:
     segment_weight: 1
 
     track_width: 6
+    road_visuals:
+      asphalt_color: 0x4a4c49
+      edge_marking_color: 0xe34c4c
+      center_marking_color: 0xf3f0e5
+      center_dash_length: 1
+      center_dash_gap: 2
 
     max_anchor_per_segment: 2
     multiple_anchors_chance: 0.8
@@ -228,9 +271,7 @@ settings:
     default: 20
 
 debug:
-  insta_ready: false
-
-  show_cannon_debugger: false
+  insta_ready: true
 
   show_segments: false
 
@@ -242,7 +283,7 @@ debug:
 
   show_road_mesh: true
 
-  show_terrain_mesh: true
+  show_terrain_mesh: false
 
   show_terrain_faces: true
   
@@ -251,10 +292,6 @@ debug:
   show_object_points: false
 
   show_object_models: true
-
-  show_turn_lines: false
-
-  show_road_sections: 0
 
   camera: #DEFAULT x:0 y:800 z:0, tx:0 ty:0 tz:0
     x: 0
@@ -281,7 +318,9 @@ debug:
   #tornanti 1796419545454
   #monteBaldo 1796481788048
   #valDadige 1796993564310
+  
+  #middleCross 1797364428388
 
   #buggone 1796482309690
-  debug_seed: 1797000244828
-  lock_seed: false
+  debug_seed: 1795958289911
+  lock_seed: true

@@ -1,10 +1,7 @@
-import * as THREE from "three"
-import { createNoise2D } from "simplex-noise"
-import type { Centerline, Sidelines, TrackData } from "../../shared/types"
-
 import { genTrackCenterline } from "./trackCenterline"
 import { getCenterlineHeight } from "./trackHeightmap"
 import { getSideLines } from "./trackSidelines"
+import type { Centerline, Sidelines, TrackData } from "../../shared/types"
 
 //FUNCTION - genTrack()
 export function genTrack(random: () => number, dimension: number, seed: number): TrackData {

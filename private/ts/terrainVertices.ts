@@ -1,9 +1,7 @@
 import * as THREE from "three"
-
 import type { TrackData, TerrainVertices, ModeNodes, Mode, TerrainVtx } from "../../shared/types"
 
 import { config } from "./config"
-import { min } from "three/tsl"
 const cfg = config.terrain
 
 //FUNCTION - genTerrainVertices()

@@ -1,9 +1,9 @@
 import * as THREE from "three"
-import { config } from "./config"
-
 import type { TerrainData } from "../../shared/types"
 
-export type GroundSample = {
+import { config } from "./config"
+
+type GroundSample = {
     height: number,
     color: THREE.Color
 }
@@ -92,7 +92,7 @@ export function createGroundRaycaster(terrain: TerrainData): (x: number, z: numb
             const normal = intersection.face?.normal
             const faceIndex = intersection.faceIndex
             const colors = cell.geometry.getAttribute("color")
-            if (!normal || faceIndex === undefined || !colors) continue
+            if (!normal || faceIndex == undefined || !colors) continue
 
             const slope = Math.atan2(Math.hypot(normal.x, normal.z), Math.abs(normal.y))
             if (slope <= config.terrain.slope) {

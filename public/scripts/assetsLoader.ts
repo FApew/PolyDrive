@@ -1,6 +1,5 @@
 import * as THREE from "three"
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js"
-
 import type { CarModelName } from "../../shared/types"
 
 export const modelList: CarModelName[] = ["giulia", "f40", "targa4s"]
@@ -55,6 +54,7 @@ export const objectSprites = {
     "birch0": "/imgs/birch0.png",
     "birch1": "/imgs/birch1.png",
     "birch2": "/imgs/birch2.png",
+    "birch3": "/imgs/birch3.png",
     "orange0": "/imgs/orange0.png",
     "orange1": "/imgs/orange1.png",
     "orange2": "/imgs/orange2.png",

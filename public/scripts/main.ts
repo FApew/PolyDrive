@@ -1,15 +1,14 @@
 import * as THREE from "three"
-import type { Mode, Point, RoomState, Segment, Sidelines, WorldManifest } from "../../shared/types"
-
 import { params, socket, updateUrl, scene } from "./runtime"
+import { updateInfos, closeSideBar } from "./UI"
+import { lobbyInit, isLobbyCode, isLobbyJoinable, joinLobby, clearLobby} from "./lobby"
+import { gameSceneInit } from "./game"
+import { buildTerrainMesh, buildObjectsLOD, buildRoadVisuals } from "./worldVisuals"
+import { debugShowPoints, debugShowSegments, debugShowCenterline, debugShowSidelines, debugShowPivots, debugShowObjectsPoints } from "./debug"
+import { changeReadyState } from "./lobby"
+import type { Mode, Point, RoomState, Segment, SerializedTrackData, TrackData, WorldManifest, WorldObject } from "../../shared/types"
 
 import { config } from "../../shared/YAMLConfigs"
-import { updateInfos, closeSideBar } from "./UI"
-import {lobbyInit, isLobbyCode, isLobbyJoinable, joinLobby, clearLobby} from "./lobby"
-import { gameSceneInit } from "./game"
-import { debugShowPoints, debugShowSegments, debugShowCenterline, debugShowSidelines, debugShowRoadMesh, debugShowTerrainMesh, debugShowPivots, debugShowObjectsPoints, debugShowObjectsModels } from "./debug"
-
-import { changeReadyState } from "./lobby"
 
 //SECTION - Initialization
 socket.emit("ping", Date.now())
@@ -107,21 +106,26 @@ socket.on("gameRoomLoadingDone", (manifest: WorldManifest) => {
     
     console.log(manifest)
 
-    const centerlinePoses: THREE.Vector3[] = manifest.track.centerlinePoses.map((pose) => {
-        return new THREE.Vector3(pose.x, pose.y, pose.z)
-    })
+    const terrain = manifest.terrain
+    const track = deserializeTrack(manifest.track)
+    const objects = deserializeObjects(manifest.objects)
 
-    const sidelines: Sidelines = {
-        left: manifest.track.sidelines.left.map((p: THREE.Vector3) => new THREE.Vector3(p.x, p.y, p.z)),
-        right: manifest.track.sidelines.right.map((p: THREE.Vector3) => new THREE.Vector3(p.x, p.y, p.z))
+    if (config.debug.show_terrain_mesh || config.debug.show_terrain_faces) {
+        buildTerrainMesh(terrain, scene)
     }
 
-    if (config.debug.show_centerline) debugShowCenterline(centerlinePoses, scene)
-    if (config.debug.show_side_lines) debugShowSidelines(sidelines, scene)
-    if (config.debug.show_road_mesh) debugShowRoadMesh(sidelines, scene)
-    if (config.debug.show_terrain_mesh) debugShowTerrainMesh(manifest.terrain, scene)
-    if (config.debug.show_object_points) debugShowObjectsPoints(manifest.objects, scene)
-    if (config.debug.show_object_models) debugShowObjectsModels(manifest.objects, scene)
+    if (config.debug.show_object_models) {
+        buildObjectsLOD(objects, scene)
+    }
+
+    if (config.debug.show_road_mesh) {
+        buildRoadVisuals(track, scene)
+    }
+
+    if (config.debug.show_centerline) debugShowCenterline(track.centerlinePoses, scene)
+    if (config.debug.show_side_lines) debugShowSidelines(track.sidelines, scene)
+    
+    if (config.debug.show_object_points) debugShowObjectsPoints(objects, scene)
 
     //note - debugShowPoints
     if (config.debug.show_points) {
@@ -132,7 +136,7 @@ socket.on("gameRoomLoadingDone", (manifest: WorldManifest) => {
             }
         })
 
-        debugShowPoints(debugPoints, centerlinePoses, scene)
+        debugShowPoints(debugPoints, track.centerlinePoses, scene)
     }
 
     //note - debugShowSegments
@@ -153,11 +157,84 @@ socket.on("gameRoomLoadingDone", (manifest: WorldManifest) => {
             return new THREE.Vector3(pivot.x, pivot.y, pivot.z)
         })
 
-        debugShowPivots(debugPivots, centerlinePoses, scene)
+        debugShowPivots(debugPivots, track.centerlinePoses, scene)
     }
     
     loadingScreen.classList.remove("selected")
 })
+
+//fun - deserializeTrack()
+function deserializeTrack(serializedTrackData: SerializedTrackData): TrackData {
+    const trackData: TrackData = {
+        size: serializedTrackData.size,
+        centerlinePoses: [],
+        sidelines: {left: [], right: []},
+        modeNodes: serializedTrackData.modeNodes
+    }
+
+    const serializedPoses = new Float32Array(serializedTrackData.centerlinePoses)
+    for (let i = 0; i < serializedPoses.length; i += 3) {
+        const idx = i / 3
+
+        trackData.centerlinePoses[idx] = new THREE.Vector3(
+            serializedPoses[i],
+            serializedPoses[i + 1],
+            serializedPoses[i + 2]
+        )
+    }
+
+    const serializedLeft = new Float32Array(serializedTrackData.sidelines.left)
+    for (let i = 0; i < serializedLeft.length; i += 3) {
+        const idx = i / 3
+
+        trackData.sidelines.left[idx] = new THREE.Vector3(
+            serializedLeft[i],
+            serializedLeft[i + 1],
+            serializedLeft[i + 2]
+        )
+    }
+
+    const serializedRight = new Float32Array(serializedTrackData.sidelines.right)
+    for (let i = 0; i < serializedRight.length; i += 3) {
+        const idx = i / 3
+
+        trackData.sidelines.right[idx] = new THREE.Vector3(
+            serializedRight[i],
+            serializedRight[i + 1],
+            serializedRight[i + 2]
+        )
+    }
+
+    return trackData
+}
+
+
+//fun deserializeObjects()
+const types = ["forest", "birch", "orange", "blossom", "dirt", "sand", "plains"]
+function deserializeObjects(o: Float32Array): WorldObject[] {
+    const objects: WorldObject[] = []
+
+    const serializedObjects = new Float32Array(o)
+    for (let i = 0; i < serializedObjects.length; i += 8) {
+        const idx = i / 8
+
+        const obj: WorldObject = {
+            id: serializedObjects[i]!,
+            type: types[serializedObjects[i + 1]!] + serializedObjects[i + 2]!.toString(),
+            position: new THREE.Vector3(
+                serializedObjects[i + 3],
+                serializedObjects[i + 4],
+                serializedObjects[i + 5]
+            ),
+            rotation: serializedObjects[i + 6]!,
+            scale: serializedObjects[i + 7]!
+        }
+
+        objects[idx] = obj
+    }
+
+    return objects
+}
 
 //fun - getRoomState()
 async function getRoomState(code: string): Promise<RoomState> {
@@ -165,4 +242,4 @@ async function getRoomState(code: string): Promise<RoomState> {
     return res
 }
 
-//!SECTION
+//!SECTI

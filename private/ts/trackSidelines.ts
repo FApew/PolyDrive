@@ -1,9 +1,15 @@
 import * as THREE from "three"
-
-import type { Centerline, NearTurn, Sidelines, ModeNodes, Mode, Point, Pivot } from "../../shared/types";
+import type { Centerline, Sidelines, ModeNodes, Mode, Point } from "../../shared/types";
 
 import { config } from "./config"
 const cfg = config.track
+
+type Pivot = {pivot: THREE.Vector3, idx: number, lr: "left" | "right"}
+
+type NearTurn = {
+    l: THREE.Vector3[][],
+    r: THREE.Vector3[][]
+}
 
 export let debugPivots: THREE.Vector3[]
 

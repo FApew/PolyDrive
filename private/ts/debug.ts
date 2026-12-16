@@ -1,7 +1,6 @@
 import { debugPoints, debugSegments } from "./trackCenterline"
-
-import type { Debug } from "../../shared/types"
 import { debugPivots } from "./trackSidelines"
+import type { Debug } from "../../shared/types"
 
 export function getDebugs(): Debug {
     const debug: Debug = {

@@ -1,10 +1,11 @@
 import * as THREE from "three"
 import alea from "alea"
-
-import type { Centerline, Segment, Point, Mode, Range, PolarPoint, ModeNodes } from "../../shared/types"
+import type { Centerline, Segment, Point, Mode, Range, ModeNodes } from "../../shared/types"
 
 import { config } from "./config"
 const cfg = config.track
+
+type PolarPoint = {r: number, theta: number, idx: number, mode: Mode}
 
 const modes: Mode[] = [
     "casual",

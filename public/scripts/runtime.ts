@@ -1,7 +1,21 @@
 import * as THREE from "three"
-import type { AudioMain, Volumes, CameraMain } from "../../shared/types"
+import { OrbitControls } from "three/addons/controls/OrbitControls.js"
+import type { Volumes } from "../../shared/types"
 
 import { config } from "../../shared/YAMLConfigs"
+
+type CameraMain = {
+    object: THREE.PerspectiveCamera | undefined,
+    controls: OrbitControls | undefined
+}
+
+type AudioMain = {
+    listener: THREE.AudioListener | undefined,
+    state: boolean,
+    volumes: Volumes,
+    initPromise: Promise<void> | undefined,
+    visibilityPromise: Promise<void>
+}
 
 //NOTE - Socket Init
 import { io } from "socket.io-client"

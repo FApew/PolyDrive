@@ -1,36 +1,7 @@
 import * as THREE from "three"
-
-import type { MeshData, Point, Segment, Sidelines, TerrainData, WorldObject, WorldObjectType } from "../../shared/types"
+import type { Point, Segment, Sidelines, WorldObject } from "../../shared/types"
 
 import { config } from "../../shared/YAMLConfigs"
-import { objectModels, objectSpriteTextures } from "./assetsLoader"
-import { objectLods } from "./runtime"
-
-const isMobile = window.matchMedia("(pointer: coarse)").matches
-
-const objectModelSizes = new Map<string, THREE.Vector3>()
-const objectSpriteGeometry = new THREE.PlaneGeometry(1, 1)
-const objectSpriteMaterials = new Map<string, THREE.MeshBasicMaterial>()
-const objectGroundSink = 0.15
-
-//debugFun - debugShowPoints()
-export function debugShowPoints(points: Point[], centerline: THREE.Vector3[], scene: THREE.Scene): void {
-    points.forEach((point, idx, arr) => {
-        const g = new THREE.BoxGeometry(5, 5, 5)
-
-        const t = (idx - 1) / (arr.length - 1)
-        let color = new THREE.Color().setHSL(t, 1, 0.5)
-        if (idx == 0) color.setHex(0xffffff)
-
-        const m = new THREE.MeshBasicMaterial({ color })
-        const cube = new THREE.Mesh(g, m)
-
-        const y = config.debug.show_centerline ? getClosestY(point.pose, centerline) : 0
-
-        cube.position.set(point.pose.x, y, point.pose.z)
-        scene.add(cube)
-    })
-}
 
 //debugFun - debugShowSegments()
 export function debugShowSegments(segments: Segment[], dim: number, scene: THREE.Scene): void {
@@ -95,6 +66,25 @@ export function debugShowSegments(segments: Segment[], dim: number, scene: THREE
     scene.add(line2)
 }
 
+//debugFun - debugShowPoints()
+export function debugShowPoints(points: Point[], centerline: THREE.Vector3[], scene: THREE.Scene): void {
+    points.forEach((point, idx, arr) => {
+        const g = new THREE.BoxGeometry(5, 5, 5)
+
+        const t = (idx - 1) / (arr.length - 1)
+        let color = new THREE.Color().setHSL(t, 1, 0.5)
+        if (idx == 0) color.setHex(0xffffff)
+
+        const m = new THREE.MeshBasicMaterial({ color })
+        const cube = new THREE.Mesh(g, m)
+
+        const y = config.debug.show_centerline ? getClosestY(point.pose, centerline) : 0
+
+        cube.position.set(point.pose.x, y, point.pose.z)
+        scene.add(cube)
+    })
+}
+
 //debugFun - debugShowCenterline()
 export function debugShowCenterline(poses: THREE.Vector3[], scene: THREE.Scene): void {
 
@@ -130,203 +120,19 @@ export function debugShowPivots(pivots: THREE.Vector3[], centerline: THREE.Vecto
     })
 }
 
-//debugFun - debugShowObjectsPoints()
-export function debugShowObjectsPoints(objects: WorldObject[], scene: THREE.Scene): void {
-    if (objects.length === 0) return
-
-    const markerGeometry = new THREE.BoxGeometry(1, 1, 1)
-    const markerMaterial = new THREE.MeshBasicMaterial({ color: 0x0000ff })
-    const markers = new THREE.InstancedMesh(markerGeometry, markerMaterial, objects.length)
-    const marker = new THREE.Object3D()
-    const linePositions = new Float32Array(objects.length * 6)
-
-    objects.forEach((object, idx) => {
-        const { x, y, z } = object.position
-        marker.position.set(x, y + 10, z)
-        marker.updateMatrix()
-        markers.setMatrixAt(idx, marker.matrix)
-
-        const offset = idx * 6
-        linePositions[offset] = x
-        linePositions[offset + 1] = y + 10
-        linePositions[offset + 2] = z
-        linePositions[offset + 3] = x
-        linePositions[offset + 4] = y
-        linePositions[offset + 5] = z
-    })
-
-    markers.instanceMatrix.needsUpdate = true
-    markers.name = "ObjectPoints"
-
-    const lineGeometry = new THREE.BufferGeometry()
-    lineGeometry.setAttribute("position", new THREE.BufferAttribute(linePositions, 3))
-    const lines = new THREE.LineSegments(lineGeometry, new THREE.LineBasicMaterial({ color: 0x0000ff }))
-    lines.name = "ObjectPointLines"
-
-    scene.add(markers)
-    scene.add(lines)
-}
-
-//debugFun - debugShowObjectsModels()
-export function debugShowObjectsModels(objects: WorldObject[], scene: THREE.Scene): void {
-    objectLods.length = 0
-    if (objects.length === 0) return
-
-    const chunkSize = 250
-    const modelGroups = new Map<string, {
-        model: THREE.Group
-        inverseModelMatrix: THREE.Matrix4
-        chunks: Map<string, {
-            objects: WorldObject[]
-            transforms: THREE.Matrix4[]
-        }>
-    }>()
-
-    objects.forEach((obj, idx) => {
-        if (idx % 2 == 0 && isMobile) return
-
-        const model = objectModels[obj.type]
-        if (!model) return
-
-        let modelGroup = modelGroups.get(obj.type)
-        if (!modelGroup) {
-            model.updateMatrixWorld(true)
-            modelGroup = {
-                model,
-                inverseModelMatrix: model.matrixWorld.clone().invert(),
-                chunks: new Map()
-            }
-            modelGroups.set(obj.type, modelGroup)
+//fun - getClosestY()
+function getClosestY(point: THREE.Vector3, centerline: THREE.Vector3[]): number {
+    let dist = point.distanceTo(centerline[0]!.clone().setY(0))
+    let idx = 0
+    for (let i = 1; i < centerline.length; i++) {
+        const newDist = point.distanceTo(centerline[i]!.clone().setY(0))
+        if (newDist < dist) {
+            dist = newDist
+            idx = i
         }
+    }
 
-        const chunkX = Math.floor(obj.position.x / chunkSize)
-        const chunkZ = Math.floor(obj.position.z / chunkSize)
-        const chunkKey = `${chunkX}:${chunkZ}`
-        let transforms = modelGroup.chunks.get(chunkKey)
-        if (!transforms) {
-            transforms = { objects: [], transforms: [] }
-            modelGroup.chunks.set(chunkKey, transforms)
-        }
-
-        transforms.objects.push(obj)
-        transforms.transforms.push(new THREE.Matrix4().compose(
-            new THREE.Vector3(obj.position.x, obj.position.y - objectGroundSink, obj.position.z),
-            new THREE.Quaternion().setFromEuler(new THREE.Euler(0, obj.rotation, 0)),
-            new THREE.Vector3(obj.scale, obj.scale, obj.scale)
-        ))
-    })
-
-    modelGroups.forEach(({ model, inverseModelMatrix, chunks }, type) => {
-        const spriteTexture = objectSpriteTextures[type]
-        let size = objectModelSizes.get(type)
-        if (spriteTexture && !size) {
-            const bounds = new THREE.Box3().setFromObject(model).applyMatrix4(inverseModelMatrix)
-            size = bounds.getSize(new THREE.Vector3())
-            objectModelSizes.set(type, size)
-        }
-
-        let spriteMaterial = objectSpriteMaterials.get(type)
-        if (spriteTexture && !spriteMaterial) {
-            spriteMaterial = new THREE.MeshBasicMaterial({
-                map: spriteTexture,
-                transparent: true,
-                alphaTest: 0.1,
-                side: THREE.DoubleSide
-            })
-            spriteMaterial.onBeforeCompile = (shader): void => {
-                shader.vertexShader = shader.vertexShader.replace(
-                    "#include <project_vertex>",
-                    `vec4 mvPosition = modelViewMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
-                    mvPosition.xy += position.xy * vec2(
-                        length(instanceMatrix[0].xyz),
-                        length(instanceMatrix[1].xyz)
-                    );
-                    gl_Position = projectionMatrix * mvPosition;`
-                )
-            }
-            spriteMaterial.customProgramCacheKey = (): string => "instanced-billboard"
-            objectSpriteMaterials.set(type, spriteMaterial)
-        }
-
-        chunks.forEach(({ objects, transforms }, chunkKey) => {
-            const [chunkX, chunkZ] = chunkKey.split(":").map(Number)
-            const originX = (chunkX! + 0.5) * chunkSize
-            const originZ = (chunkZ! + 0.5) * chunkSize
-            const lod = spriteTexture ? new THREE.LOD() : undefined
-            const modelContainer = lod ? new THREE.Group() : scene
-            const localize = lod
-                ? new THREE.Matrix4().makeTranslation(-originX, 0, -originZ)
-                : undefined
-
-            if (lod) {
-                lod.autoUpdate = false
-                lod.position.set(originX, 0, originZ)
-                const spriteContainer = new THREE.Group()
-
-                const spriteObjects = objects.filter((obj, idx) => {
-                    return idx % 2 == 0 && obj.type != "plains1"
-                })
-
-                const spriteInstances = new THREE.InstancedMesh(
-                    objectSpriteGeometry,
-                    spriteMaterial!,
-                    spriteObjects.length
-                )
-                spriteInstances.name = `ObjectSprites:${type}:${chunkKey}`
-                const spriteTransform = new THREE.Object3D()
-
-                spriteObjects.forEach((object, index) => {
-                    spriteTransform.position.set(
-                        object.position.x - originX,
-                        object.position.y - objectGroundSink + size!.y * object.scale / 2,
-                        object.position.z - originZ
-                    )
-                    spriteTransform.scale.set(
-                        size!.x * object.scale,
-                        size!.y * object.scale,
-                        1
-                    )
-                    spriteTransform.updateMatrix()
-                    spriteInstances.setMatrixAt(index, spriteTransform.matrix)
-                })
-
-                spriteInstances.instanceMatrix.needsUpdate = true
-                spriteInstances.computeBoundingSphere()
-                spriteContainer.add(spriteInstances)
-
-                lod.addLevel(modelContainer, 0)
-                lod.addLevel(spriteContainer, 10)
-                const positions = new Float32Array(objects.length * 2)
-                objects.forEach((object, index) => {
-                    positions[index * 2] = object.position.x
-                    positions[index * 2 + 1] = object.position.z
-                })
-                objectLods.push({ lod, positions })
-                scene.add(lod)
-            }
-
-            model.traverse((child) => {
-                if (!(child instanceof THREE.Mesh)) return
-
-                const meshTransform = inverseModelMatrix.clone().multiply(child.matrixWorld)
-                const instances = new THREE.InstancedMesh(child.geometry, child.material, transforms.length)
-                instances.name = `ObjectModels:${type}:${child.name || "mesh"}:${chunkKey}`
-                instances.frustumCulled = true
-                instances.castShadow = true
-                instances.receiveShadow = true
-
-                transforms.forEach((transform, index) => {
-                    const matrix = transform.clone().multiply(meshTransform)
-                    if (localize) matrix.premultiply(localize)
-                    instances.setMatrixAt(index, matrix)
-                })
-
-                instances.instanceMatrix.needsUpdate = true
-                instances.computeBoundingSphere()
-                modelContainer.add(instances)
-            })
-        })
-    })
+    return centerline[idx]!.y
 }
 
 //debugFun - debugShowSidelines()
@@ -363,7 +169,7 @@ export function debugShowSidelines(sidelines: Sidelines, scene: THREE.Scene): vo
 
 //debugFun - debugShowRoadMesh()
 export function debugShowRoadMesh(sidelines: Sidelines, scene: THREE.Scene): void {
-    if (sidelines.left.length !== sidelines.right.length) {
+    if (sidelines.left.length != sidelines.right.length) {
         throw new Error("Cannot render road mesh: sideline sample counts do not match")
     }
 
@@ -400,72 +206,39 @@ export function debugShowRoadMesh(sidelines: Sidelines, scene: THREE.Scene): voi
     scene.add(roadMesh)
 }
 
-//debugFun - debugShowTerrainMesh()
-export function debugShowTerrainMesh(terrain: TerrainData, scene: THREE.Scene): void {
-    addTerrainPart(terrain.inner, "TerrainInner", 0x00ff00)
-    addTerrainPart(terrain.outer, "TerrainOuter", 0xffa500)
+//debugFun - debugShowObjectsPoints()
+export function debugShowObjectsPoints(objects: WorldObject[], scene: THREE.Scene): void {
+    if (objects.length == 0) return
 
-    //fun - addTerrainPart()
-    function addTerrainPart(data: MeshData, name: string, wireframeColor: number): void {
-        const positions = asFloat32Array(data.positions)
-        const indices = asUint32Array(data.indices)
-        const colors = asFloat32Array(data.colors)
-        if (positions.length === 0 || indices.length === 0) return
+    const markerGeometry = new THREE.BoxGeometry(1, 1, 1)
+    const markerMaterial = new THREE.MeshBasicMaterial({ color: 0x0000ff })
+    const markers = new THREE.InstancedMesh(markerGeometry, markerMaterial, objects.length)
+    const marker = new THREE.Object3D()
+    const linePositions = new Float32Array(objects.length * 6)
 
-        const showFaces = config.debug.show_terrain_faces
-        const geometry = new THREE.BufferGeometry()
-        if (showFaces) {
-            const facePositions = new Float32Array(indices.length * 3)
-            for (let i = 0; i < indices.length; i++) {
-                const sourceOffset = indices[i]! * 3
-                const targetOffset = i * 3
-                facePositions[targetOffset] = positions[sourceOffset]!
-                facePositions[targetOffset + 1] = positions[sourceOffset + 1]!
-                facePositions[targetOffset + 2] = positions[sourceOffset + 2]!
-            }
+    objects.forEach((object, idx) => {
+        const { x, y, z } = object.position
+        marker.position.set(x, y + 10, z)
+        marker.updateMatrix()
+        markers.setMatrixAt(idx, marker.matrix)
 
-            geometry.setAttribute("position", new THREE.BufferAttribute(facePositions, 3))
-            geometry.setAttribute("color", new THREE.BufferAttribute(colors, 3))
-        } else {
-            geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3))
-            geometry.setIndex(new THREE.BufferAttribute(indices, 1))
-        }
-        geometry.computeVertexNormals()
+        const offset = idx * 6
+        linePositions[offset] = x
+        linePositions[offset + 1] = y + 10
+        linePositions[offset + 2] = z
+        linePositions[offset + 3] = x
+        linePositions[offset + 4] = y
+        linePositions[offset + 5] = z
+    })
 
-        const material = new THREE.MeshStandardMaterial({
-            color: showFaces ? 0xffffff : wireframeColor,
-            vertexColors: showFaces,
-            side: THREE.DoubleSide,
-            wireframe: !showFaces,
-            flatShading: true
-        })
-        const terrainMesh = new THREE.Mesh(geometry, material)
-        terrainMesh.name = name
-        terrainMesh.castShadow = true
-        terrainMesh.receiveShadow = true
-        scene.add(terrainMesh)
-    }
-}
+    markers.instanceMatrix.needsUpdate = true
+    markers.name = "ObjectPoints"
 
-//fun - getClosestY()
-function getClosestY(point: THREE.Vector3, centerline: THREE.Vector3[]): number {
-    let dist = point.distanceTo(centerline[0]!.clone().setY(0))
-    let idx = 0
-    for (let i = 1; i < centerline.length; i++) {
-        const newDist = point.distanceTo(centerline[i]!.clone().setY(0))
-        if (newDist < dist) {
-            dist = newDist
-            idx = i
-        }
-    }
+    const lineGeometry = new THREE.BufferGeometry()
+    lineGeometry.setAttribute("position", new THREE.BufferAttribute(linePositions, 3))
+    const lines = new THREE.LineSegments(lineGeometry, new THREE.LineBasicMaterial({ color: 0x0000ff }))
+    lines.name = "ObjectPointLines"
 
-    return centerline[idx]!.y
-}
-
-function asFloat32Array(data: Float32Array | ArrayBuffer): Float32Array {
-    return data instanceof Float32Array ? data : new Float32Array(data)
-}
-
-function asUint32Array(data: Uint32Array | ArrayBuffer): Uint32Array {
-    return data instanceof Uint32Array ? data : new Uint32Array(data)
+    scene.add(markers)
+    scene.add(lines)
 }

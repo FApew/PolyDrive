@@ -1,8 +1,26 @@
 import * as THREE from "three"
 import { createEngineSound, type EngineSound } from "engine-sound"
-
-import type { CarModelName, TransmissionMode, EngineAudioOptions, EngineTelemetry } from "../../shared/types"
 import { soundMRFiles } from "./assetsLoader"
+import type { CarModelName } from "../../shared/types"
+
+type TransmissionMode = "manual" | "automatic"
+
+type EngineAudioOptions = {
+    transmission?: TransmissionMode,
+    maxGears?: number,
+    upshiftRPM?: number,
+    downshiftRPM?: number,
+    wheelRadius?: number
+}
+
+type EngineTelemetry = {
+    rpm: number,
+    manifoldPressure: number,
+    levelerGain: number,
+    starterEngaged: boolean,
+    gear: number,
+    speed: number
+}
 
 //CLASS - EngineAudio
 export class EngineAudio {
@@ -45,7 +63,7 @@ export class EngineAudio {
 
         this.transmission = options.transmission ?? "manual"
 
-        this.maxGears = options.maxGears ?? (model === "giulia" ? 8 : 5)
+        this.maxGears = options.maxGears ?? (model == "giulia" ? 8 : 5)
 
         this.upshiftRPM = options.upshiftRPM ?? 6800
         this.downshiftRPM = options.downshiftRPM ?? 3000

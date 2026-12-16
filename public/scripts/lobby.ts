@@ -2,15 +2,24 @@ import * as THREE from "three"
 import { CSS2DRenderer } from "three/addons/renderers/CSS2DRenderer.js"
 import Stats from "stats.js"
 import { OrbitControls } from "three/addons/controls/OrbitControls.js"
-
-import { config } from "../../shared/YAMLConfigs"
 import { CarLobby } from "./carLobbyVisuals"
 import { modelList } from "./assetsLoader"
 import { updateInfos, toggleLobbyUI } from "./UI"
-
 import { params, socket, scene, cameraMain, audioMain, updateUrl, keys } from "./runtime"
+import type { CarVisuals, LobbyPlayer, CarModelName, Volumes, PlayerChangeType, DefaultChange } from "../../shared/types"
 
-import type { CarVisuals, LobbyPlayer, TopRightInfo, LobbyCarList, CarModelName, Volumes, PlayerChangeType, DefaultChange } from "../../shared/types"
+import { config } from "../../shared/YAMLConfigs"
+
+type LobbyCarList = {
+    own: CarLobby | undefined,
+    others: CarLobby[]
+}
+
+type TopRightInfo = {
+    username: string,
+    code: string,
+    carVisuals: CarVisuals
+}
 
 //SECTION - Initialization
 
@@ -57,11 +66,11 @@ function syncAudioVisibility(): void {
     if (!context) return
 
     audioMain.visibilityPromise = audioMain.visibilityPromise.then(async () => {
-        if (context.state === "closed") return
+        if (context.state == "closed") return
 
-        if (document.hidden && context.state === "running") {
+        if (document.hidden && context.state == "running") {
             await context.suspend()
-        } else if (!document.hidden && context.state !== "running") {
+        } else if (!document.hidden && context.state != "running") {
             await context.resume()
         }
     }).catch((error: unknown) => {
@@ -75,9 +84,9 @@ function activateAudio(): void {
 
     const listener = audioMain.listener
     const context = listener.context
-    const resume = context.state === "running" ? Promise.resolve() : context.resume()
+    const resume = context.state == "running" ? Promise.resolve() : context.resume()
 
-    if (cameraMain.object && listener.parent !== cameraMain.object) cameraMain.object.add(listener)
+    if (cameraMain.object && listener.parent != cameraMain.object) cameraMain.object.add(listener)
 
     if (audioMain.state || audioMain.initPromise) {
         void resume.catch(error => console.error("Could not resume audio:", error))
@@ -86,7 +95,7 @@ function activateAudio(): void {
 
     audioMain.initPromise = resume.then(() => {
         audioMain.state = true
-        if (cameraMain.object && listener.parent !== cameraMain.object) cameraMain.object.add(listener)
+        if (cameraMain.object && listener.parent != cameraMain.object) cameraMain.object.add(listener)
 
         cars.own?.initEngineAudio(listener)
         void cars.own?.startEngineAudio()

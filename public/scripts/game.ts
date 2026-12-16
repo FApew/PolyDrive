@@ -2,7 +2,6 @@ import * as THREE from "three"
 import { CSS2DRenderer } from "three/addons/renderers/CSS2DRenderer.js"
 import Stats from "stats.js"
 import { OrbitControls } from "three/addons/controls/OrbitControls.js"
-
 import { scene, cameraMain, audioMain, objectLods } from "./runtime"
 
 import { config } from "../../shared/YAMLConfigs"

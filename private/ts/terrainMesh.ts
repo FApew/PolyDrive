@@ -1,8 +1,9 @@
 import * as THREE from "three"
 import Delaunator from "delaunator"
-import type { TerrainIndices, TerrainPositions, TerrainVertices, TrackData, TerrainColors, TerrainColorData, TerrainComplex, TerrainVtx } from "../../shared/types"
-import { config } from "./config"
 import { createNoise2D } from "simplex-noise"
+import type { TerrainIndices, TerrainPositions, TerrainVertices, TrackData, TerrainColors, TerrainData, TerrainVtx } from "../../shared/types"
+
+import { config } from "./config"
 
 const grass = ["#94d41b", "#8fcc1d", "#98da20", "#91d317"]
 export const rock = ["#807b75", "#6c6863", "#817e7b", "#6d6a66"]
@@ -14,26 +15,23 @@ export const birch = ["#b5f85c", "#b1ee55", "#b3ee66", "#c0ff6d"]
 export const blossom = ["#df8a94", "#dea3ae", "#d18b95"]
 
 //fun - getTerrainData()
-export function getTerrainComplex(positions: TerrainPositions, indices: TerrainIndices, colorData: TerrainColorData): TerrainComplex {
+export function getTerrainData(positions: TerrainPositions, indices: TerrainIndices, colorData: TerrainColors): TerrainData {
     return {
-        data: {
-            inner: {
-            positions: positions.inner,
-            indices: indices.inner,
-            colors: colorData.colors.inner
-            },
-            outer: {
-                positions: positions.outer,
-                indices: indices.outer,
-                colors: colorData.colors.outer
-            }
+        inner: {
+        positions: positions.inner,
+        indices: indices.inner,
+        colors: colorData.inner
         },
-        slopes: colorData.slopes
+        outer: {
+            positions: positions.outer,
+            indices: indices.outer,
+            colors: colorData.outer
+        }
     }
 }
 
-//fun - getPositions
-export function getPositions(terrainVertices: TerrainVertices): TerrainPositions {
+//fun - getSerializedPositions()
+export function getSerializedPositions(terrainVertices: TerrainVertices): TerrainPositions {
     const pos: TerrainPositions = {
         inner: new Float32Array(terrainVertices.inner.length * 3),
         outer: new Float32Array(terrainVertices.outer.length * 3)
@@ -53,8 +51,8 @@ export function getPositions(terrainVertices: TerrainVertices): TerrainPositions
     return pos
 }
 
-//FUNCTION - getIndice()
-export function getIndices(terrainVertices: TerrainVertices, trackData: TrackData): TerrainIndices {
+//FUNCTION - getSerializedIndices()
+export function getSerializedIndices(terrainVertices: TerrainVertices, trackData: TrackData): TerrainIndices {
     const tmpInd: { inner: number[], outer: number[] } = { inner: [], outer: [] }
 
     for (const key of Object.keys(tmpInd) as Array<keyof TerrainIndices>) {
@@ -91,7 +89,7 @@ export function getIndices(terrainVertices: TerrainVertices, trackData: TrackDat
 
     //fun - invalidTriangle()
     function invalidTriangle(x: number, z: number, side: "inner" | "outer"): boolean {
-        const boundary = side === "inner" ? trackData.sidelines.right : trackData.sidelines.left
+        const boundary = side == "inner" ? trackData.sidelines.right : trackData.sidelines.left
         let inside = false
 
         for (let i = 0, j = boundary.length - 1; i < boundary.length; j = i++) {
@@ -112,7 +110,7 @@ export function getIndices(terrainVertices: TerrainVertices, trackData: TrackDat
                 if (distX*distX + distZ*distZ <= 1e-8) return false
             }
 
-            if ((a.z > z) !== (b.z > z) && x < ((b.x - a.x) * (z - a.z)) / (b.z - a.z) + a.x) {
+            if ((a.z > z) != (b.z > z) && x < ((b.x - a.x) * (z - a.z)) / (b.z - a.z) + a.x) {
                 inside = !inside
             }
         }
@@ -122,17 +120,16 @@ export function getIndices(terrainVertices: TerrainVertices, trackData: TrackDat
 }
 //!FUNCTION
 
-export function getColors(
+//fun - getSerializedColors()
+export function getSerializedColors(
     terrainVertices: TerrainVertices, 
     terrainIndices: TerrainIndices, 
     random: () => number
-): TerrainColorData {
+): TerrainColors {
     const colors: TerrainColors = {
         inner: new Float32Array(terrainIndices.inner.length * 3),
         outer: new Float32Array(terrainIndices.outer.length * 3)
     }
-
-    const slopes: number[] = []
 
     const noise = createNoise2D(random)
 
@@ -155,8 +152,6 @@ export function getColors(
             const slope = Math.atan2(Math.hypot(normal.x, normal.z), normal.y)
             const isRock = slope > config.terrain.slope
 
-            if (isRock) slopes.push(i/3)
-
             const color = isRock ? 
                 getRockColor(random) : 
                 getGroundColor(vertices[a]!, random)
@@ -167,13 +162,15 @@ export function getColors(
         }
     }
 
-    return {colors, slopes}
+    return colors
 
+    //fun - getRockColor()
     function getRockColor(random: () => number): THREE.Color {
         const base = new THREE.Color(rock[Math.floor(random() * rock.length)])
         return base
     }
 
+    //fun - getGroundColor()
     function getGroundColor(vtx: TerrainVtx, random: () => number): THREE.Color {
         const val = noise(vtx.pose.x / 400, vtx.pose.z / 400)
         const base = new THREE.Color(grass[getRandomIdx(grass)])
@@ -251,6 +248,7 @@ export function getColors(
         
         return color
 
+        //fun - getRandomIdx()
         function getRandomIdx(arr: Array<string>): number {
             return Math.floor(arr.length * random())
         }
