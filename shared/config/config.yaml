@@ -271,7 +271,7 @@ settings:
     default: 20
 
 debug:
-  insta_ready: true
+  insta_ready: false
 
   show_segments: false
 
@@ -322,5 +322,5 @@ debug:
   #middleCross 1797364428388
 
   #buggone 1796482309690
-  debug_seed: 1795958289911
-  lock_seed: true
+  debug_seed: 1796137488326
+  lock_seed: false
