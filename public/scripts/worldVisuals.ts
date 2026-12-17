@@ -104,15 +104,18 @@ export function buildRoadVisuals(track: TrackData, scene: THREE.Scene): void {
         g.computeVertexNormals()
 
         const road = new THREE.Mesh(g, new THREE.MeshStandardMaterial({
-            color: config.track[mode].road_visuals.asphalt_color,
+            color: config.debug.show_road_mesh ? 0x00ffff : config.track[mode].road_visuals.asphalt_color,
             roughness: config.road.asphalt_roughness,
-            side: THREE.DoubleSide
+            side: THREE.DoubleSide,
+            wireframe: config.debug.show_road_mesh && !config.debug.show_road_faces
         }))
 
         road.name = `RoadSurface:${mode}`
         road.receiveShadow = true
         scene.add(road)
     })
+
+    if (config.debug.show_road_mesh) return
 
     const cumL = [0]
     for (let i = 0; i < sampleN; i++) {

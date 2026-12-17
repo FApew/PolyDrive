@@ -9,6 +9,7 @@ import { changeReadyState } from "./lobby"
 import type { Mode, Point, RoomState, Segment, SerializedTrackData, TrackData, WorldManifest, WorldObject } from "../../shared/types"
 
 import { config } from "../../shared/YAMLConfigs"
+import type { World } from "@dimforge/rapier3d-compat"
 
 //SECTION - Initialization
 socket.emit("ping", Date.now())
@@ -105,7 +106,13 @@ socket.on("gameRoomLoadingDone", (manifest: WorldManifest) => {
     gameSceneInit()
     
     console.log(manifest)
+    buildVisualWorld(manifest)
+    
+    loadingScreen.classList.remove("selected")
+})
 
+//fun - buildVisualWorld()
+function buildVisualWorld(manifest: WorldManifest): void {
     const terrain = manifest.terrain
     const track = deserializeTrack(manifest.track)
     const objects = deserializeObjects(manifest.objects)
@@ -118,50 +125,12 @@ socket.on("gameRoomLoadingDone", (manifest: WorldManifest) => {
         buildObjectsLOD(objects, scene)
     }
 
-    if (config.debug.show_road_mesh) {
+    if (config.debug.show_road_mesh || config.debug.show_road_faces) {
         buildRoadVisuals(track, scene)
     }
 
-    if (config.debug.show_centerline) debugShowCenterline(track.centerlinePoses, scene)
-    if (config.debug.show_side_lines) debugShowSidelines(track.sidelines, scene)
-    
-    if (config.debug.show_object_points) debugShowObjectsPoints(objects, scene)
-
-    //note - debugShowPoints
-    if (config.debug.show_points) {
-        const debugPoints: Point[] = manifest.debug.trackPoints.map((point): Point => {
-            return {
-                mode: point.mode as Mode,
-                pose: new THREE.Vector3(point.pose.x, point.pose.y, point.pose.z)
-            }
-        })
-
-        debugShowPoints(debugPoints, track.centerlinePoses, scene)
-    }
-
-    //note - debugShowSegments
-    if (config.debug.show_segments) {
-        const debugSegments: Segment[] = manifest.debug.trackSegments.map((segment) => {
-            return {
-                weight: segment.weight as number,
-                mode: segment.mode as Mode
-            }
-        })
-
-        debugShowSegments(debugSegments, manifest.track.size, scene)
-    }
-
-    //note - debugShowPivots
-    if (config.debug.show_pivots) {
-        const debugPivots: THREE.Vector3[] = manifest.debug.trackPivots.map((pivot) => {
-            return new THREE.Vector3(pivot.x, pivot.y, pivot.z)
-        })
-
-        debugShowPivots(debugPivots, track.centerlinePoses, scene)
-    }
-    
-    loadingScreen.classList.remove("selected")
-})
+    debug(manifest)
+}
 
 //fun - deserializeTrack()
 function deserializeTrack(serializedTrackData: SerializedTrackData): TrackData {
@@ -242,4 +211,48 @@ async function getRoomState(code: string): Promise<RoomState> {
     return res
 }
 
-//!SECTI
+//fun - debug()
+function debug(manifest: WorldManifest): void {
+    const track = deserializeTrack(manifest.track)
+    const objects = deserializeObjects(manifest.objects)
+
+    if (config.debug.show_centerline) debugShowCenterline(track.centerlinePoses, scene)
+    if (config.debug.show_side_lines) debugShowSidelines(track.sidelines, scene)
+    
+    if (config.debug.show_object_points) debugShowObjectsPoints(objects, scene)
+
+    //note - debugShowPoints
+    if (config.debug.show_points) {
+        const debugPoints: Point[] = manifest.debug.trackPoints.map((point): Point => {
+            return {
+                mode: point.mode as Mode,
+                pose: new THREE.Vector3(point.pose.x, point.pose.y, point.pose.z)
+            }
+        })
+
+        debugShowPoints(debugPoints, track.centerlinePoses, scene)
+    }
+
+    //note - debugShowSegments
+    if (config.debug.show_segments) {
+        const debugSegments: Segment[] = manifest.debug.trackSegments.map((segment) => {
+            return {
+                weight: segment.weight as number,
+                mode: segment.mode as Mode
+            }
+        })
+
+        debugShowSegments(debugSegments, manifest.track.size, scene)
+    }
+
+    //note - debugShowPivots
+    if (config.debug.show_pivots) {
+        const debugPivots: THREE.Vector3[] = manifest.debug.trackPivots.map((pivot) => {
+            return new THREE.Vector3(pivot.x, pivot.y, pivot.z)
+        })
+
+        debugShowPivots(debugPivots, track.centerlinePoses, scene)
+    }
+}
+
+//!SECTIION

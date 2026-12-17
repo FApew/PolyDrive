@@ -23,6 +23,7 @@ road:
   edge_marking_inset: 0.3
   asphalt_roughness: 0.95
   marking_roughness: 0.8
+  elevation: 0.4
 
 lobby: 
   orbit_constraints:
@@ -271,7 +272,7 @@ settings:
     default: 20
 
 debug:
-  insta_ready: false
+  insta_ready: true
 
   show_segments: false
 
@@ -279,26 +280,28 @@ debug:
 
   show_centerline: false
 
-  show_side_lines: false
+  show_pivots: false
 
-  show_road_mesh: true
+  show_side_lines: false
 
   show_terrain_mesh: false
 
   show_terrain_faces: true
-  
-  show_pivots: false
 
   show_object_points: false
 
   show_object_models: true
+
+  show_road_mesh: false
+
+  show_road_faces: true
 
   camera: #DEFAULT x:0 y:800 z:0, tx:0 ty:0 tz:0
     x: 0
     y: 800
     z: 0
     tx: 0
-    ty: 0
+    ty: 0 
     tz: 0
 
   camera_follow: false
@@ -318,9 +321,12 @@ debug:
   #tornanti 1796419545454
   #monteBaldo 1796481788048
   #valDadige 1796993564310
+  #discesaBoh 1797502765311
   
   #middleCross 1797364428388
+  #curvetta 1797507007102
 
   #buggone 1796482309690
-  debug_seed: 1796137488326
+  #buggo2 1797501980857
+  debug_seed: 1797507007102
   lock_seed: false

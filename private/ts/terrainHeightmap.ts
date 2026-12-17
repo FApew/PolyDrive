@@ -18,7 +18,7 @@ export function getTerrainHeight(random: () => number, terrainVertices: TerrainV
             let hillNoise = noise(vtx.pose.x / cfg.freq, vtx.pose.z / cfg.freq) * cfg.ampl
             hillNoise = Math.max(-20, hillNoise)
 
-            const h = vtx.pose.y + hillNoise// + backNoise
+            const h = vtx.pose.y + hillNoise
 
             if (vtx.dist < 100) {
                 const t = (vtx.dist / 100) ** 2
@@ -49,7 +49,7 @@ export function getTerrainHeight(random: () => number, terrainVertices: TerrainV
 
             const backNoise = noise(vtx.pose.x, vtx.pose.z) * s * 0.5
 
-            const h = vtx.pose.y + backNoise - 0.5
+            const h = vtx.pose.y + backNoise - config.road.elevation
             vtx.pose.setY(h)
         }
     }

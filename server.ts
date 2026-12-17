@@ -142,14 +142,23 @@ async function initStartTimer(room: Room): Promise<void> {
     //socket_Out - initStartTimer
     io.to(playerIDsList).emit("initStartTimer")
 
-    for (let i = config.game.starting_timer - 1; i >= 0; i--) {
-        if (!config.debug.insta_ready) await new Promise((res) => {setTimeout(res, 1000)})
+    const st = Date.now()
 
+    let t, pt = 0
+    do {
         if ((room.state as Room["state"]) == "lobby") return
 
+        await new Promise((res) => {setTimeout(res, 10)})
+
+        t = Date.now() - st
+
+        const ct = Math.floor(t / 1000)
+
         //socket_Out - startTimerUpdate
-        io.to(playerIDsList).emit("startTimerUpdate", i)
-    }
+        if (ct != pt) io.to(playerIDsList).emit("startTimerUpdate", config.game.starting_timer - ct)
+        pt = ct
+
+    } while (t < config.game.starting_timer * 1000 && !config.debug.insta_ready)
 
     timerFinished(room)
 }

@@ -19,7 +19,7 @@ let shadowDistance = 500
 //FUNCTION - gameSceneInit()
 export async function gameSceneInit(): Promise<void> {
     objectLods.length = 0
-    scene.background = new THREE.Color(0x10182E)
+    scene.background = new THREE.Color(/*0x10182E 0x87c3e9*/ 0)
 
     const sun = new THREE.DirectionalLight(0xffffff, 3)
     sun.name = "Sun"
@@ -95,6 +95,16 @@ export async function gameSceneInit(): Promise<void> {
 
     let lastFrame = 0, accumulator = 0
     const shadowCenter = new THREE.Vector3()
+
+    window.addEventListener("keydown", (e) => {
+        if (e.key == "n") {
+            console.log("Camera Debug Settings")
+            console.log(
+                "x:", camera.position.x, "\ny:", camera.position.y, "\nz:", camera.position.z,
+                "\ntx:", controls.target.x, "\nty:", controls.target.y, "\ntz:", controls.target.z
+            )
+        }
+    })
 
     //fun - gameLoop()
     function gameLoop(currentFrame: number): void {

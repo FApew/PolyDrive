@@ -32,9 +32,7 @@ export function getSideLines(centerline: Centerline): Sidelines {
         }
     })
 
-    smoothSidelines(sidelines)
-
-    //sidelines.right = sidelines.right.map((p, i) => p.setY(sidelines.left[i]!.y))
+    smoothSidelines(sidelines, 8)
 
     return sidelines
 
@@ -439,11 +437,14 @@ export function getSideLines(centerline: Centerline): Sidelines {
 
             for (let i = offset(farOuterStartIdx); i < offset(farOuterEndIdx); i++) {
                 if (i <= offset(innerStartIdx)) {
-                    const t = (i - offset(farOuterStartIdx)) / (offset(innerStartIdx) - offset(farOuterStartIdx) + 1)
-                    sidePoints[offset(i)]!.y += startDY * t
+
+                    const t = (i - offset(farOuterStartIdx)) / (offset(innerStartIdx) - offset(farOuterStartIdx))
+                    sidePoints[offset(i)]!.y += startDY * (-4*t*t + 5*t)
+                    
                 } else if (i >= offset(innerEndIdx)) {
-                    const t = 1 - (i - offset(innerEndIdx)) / (offset(farOuterEndIdx) - offset(innerEndIdx) + 1)
-                    sidePoints[offset(i)]!.y -= endDY * t
+
+                    const t = 1 - (i - offset(innerEndIdx)) / (offset(farOuterEndIdx) - offset(innerEndIdx))
+                    sidePoints[offset(i)]!.y -= endDY * (-4*t*t + 5*t)
                 }
             }
         }
@@ -451,8 +452,7 @@ export function getSideLines(centerline: Centerline): Sidelines {
     //!FUNCTION
 
     //fun - smoothSidelines()
-    function smoothSidelines(sidelines: Sidelines): void {
-        const passes = 8
+    function smoothSidelines(sidelines: Sidelines, passes: number): void {
         const strength = 0.5
 
         for (const sidePoints of [sidelines.left, sidelines.right]) {

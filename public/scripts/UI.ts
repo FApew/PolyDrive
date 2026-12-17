@@ -8,13 +8,14 @@ import type { CarModelName, SettingsIDs } from "../../shared/types"
 import { config } from "../../shared/YAMLConfigs"
 
 //note - HTML Elements
-const join_ready = document.getElementById("join") as HTMLDivElement
-const codeInput = document.getElementById("codeInput") as HTMLInputElement
-const create_leave = document.getElementById("create") as HTMLDivElement
-const customize = document.getElementById("customize") as HTMLDivElement
-const settings = document.getElementById("settings") as HTMLDivElement
-const sideBar = document.getElementById("sideBar") as HTMLDivElement
-const topRightInfoElement = document.getElementById("topRightInfo") as HTMLDivElement
+const $ = (id: string): HTMLElement => {return document.getElementById(id)!}
+const join_ready = $("join") as HTMLDivElement
+const codeInput = $("codeInput") as HTMLInputElement
+const create_leave = $("create") as HTMLDivElement
+const customize = $("customize") as HTMLDivElement
+const settings = $("settings") as HTMLDivElement
+const sideBar = $("sideBar") as HTMLDivElement
+const topRightInfoElement = $("topRightInfo") as HTMLDivElement
 
 //Global Vars
 let sideBarVal = 0, lastSideBarVal = 0
@@ -322,7 +323,8 @@ export function updateInfos(): void {
 
 //fun - toggleLobbyUI
 export function toggleLobbyUI(t: boolean): void {
-    document.getElementById("lobbyUI")!.classList.toggle("hidden", !t)
+    $("topRightInfo").classList.toggle("hidden", !t)
+    $("lobbyUI").classList.toggle("hidden", !t)
 }
 
 //fun - closeSideBar()

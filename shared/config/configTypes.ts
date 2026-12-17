@@ -81,6 +81,7 @@ export type GameConfig = {
         show_centerline: boolean
         show_side_lines: boolean
         show_road_mesh: boolean
+        show_road_faces: boolean
         show_terrain_mesh: boolean
         show_terrain_faces: boolean
         show_pivots: boolean
@@ -114,6 +115,7 @@ export type GameConfig = {
         edge_marking_inset: number
         asphalt_roughness: number
         marking_roughness: number
+        elevation: number
     }
 
     car: {
