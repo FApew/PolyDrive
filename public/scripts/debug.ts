@@ -1,5 +1,5 @@
 import * as THREE from "three"
-import type { Point, Segment, Sidelines, WorldObject } from "../../shared/types"
+import type { Debug, Point, Segment, Sidelines, WorldObject } from "../../shared/types"
 
 import { config } from "../../shared/YAMLConfigs"
 
@@ -168,7 +168,11 @@ export function debugShowSidelines(sidelines: Sidelines, scene: THREE.Scene): vo
 }
 
 //debugFun - debugShowRoadMesh()
-export function debugShowRoadMesh(sidelines: Sidelines, scene: THREE.Scene): void {
+export function debugShowRoadMesh(
+    sidelines: Sidelines,
+    nearTurn: Debug["trackNearTurn"],
+    scene: THREE.Scene
+): void {
     if (sidelines.left.length != sidelines.right.length) {
         throw new Error("Cannot render road mesh: sideline sample counts do not match")
     }
@@ -176,30 +180,100 @@ export function debugShowRoadMesh(sidelines: Sidelines, scene: THREE.Scene): voi
     const sampleCount = sidelines.left.length
     if (sampleCount < 2) return
 
+    const nearTurnSamples = Array.from({ length: sampleCount }, () => false)
+    const betweenTurnSamples = Array.from({ length: sampleCount }, () => false)
+    const turnRanges: ({ start: number, end: number } | undefined)[] = []
+
+    for (let groupIdx = 0; groupIdx < Math.max(nearTurn.l.length, nearTurn.r.length); groupIdx++) {
+        const leftPoints = nearTurn.l[groupIdx] ?? []
+        const rightPoints = nearTurn.r[groupIdx] ?? []
+        const points = leftPoints.length ? leftPoints : rightPoints
+        const side = leftPoints.length ? sidelines.left : sidelines.right
+        let start = sampleCount
+        let end = -1
+
+        for (const point of points) {
+            let nearestIdx = 0
+            let nearestDistance = Infinity
+
+            for (let i = 0; i < side.length; i++) {
+                const dx = point.x - side[i]!.x
+                const dy = point.y - side[i]!.y
+                const dz = point.z - side[i]!.z
+                const distance = dx * dx + dy * dy + dz * dz
+                if (distance < nearestDistance) {
+                    nearestDistance = distance
+                    nearestIdx = i
+                }
+            }
+
+            nearTurnSamples[nearestIdx] = true
+            start = Math.min(start, nearestIdx)
+            end = Math.max(end, nearestIdx)
+        }
+
+        if (end >= 0) turnRanges[groupIdx] = { start, end }
+    }
+
+    for (let groupIdx = 1; groupIdx + 1 < turnRanges.length; groupIdx += 2) {
+        const current = turnRanges[groupIdx]
+        const next = turnRanges[groupIdx + 1]
+        if (!current || !next) continue
+
+        for (let i = current.end + 1; i < next.start; i++) {
+            betweenTurnSamples[i] = true
+        }
+    }
+
+    const lastTurn = turnRanges[turnRanges.length - 1]
+    const firstTurn = turnRanges[0]
+    if (lastTurn && firstTurn) {
+        for (let i = lastTurn.end + 1; i < sampleCount; i++) {
+            betweenTurnSamples[i] = true
+        }
+        for (let i = 0; i < firstTurn.start; i++) {
+            betweenTurnSamples[i] = true
+        }
+    }
+
     const vertices: number[] = []
+    const colors: number[] = []
     const indices: number[] = []
 
     for (let i = 0; i < sampleCount; i++) {
+        const nextIdx = (i + 1) % sampleCount
         const left = sidelines.left[i]!
         const right = sidelines.right[i]!
-        vertices.push(left.x, left.y, left.z, right.x, right.y, right.z)
-    }
+        const nextLeft = sidelines.left[nextIdx]!
+        const nextRight = sidelines.right[nextIdx]!
+        const color = new THREE.Color(
+            nearTurnSamples[i] ? 0xff00ff : betweenTurnSamples[i] ? 0xffff00 : 0x00ffff
+        )
+        const offset = vertices.length / 3
 
-    for (let i = 0; i < sampleCount; i++) {
-        const current = i * 2
-        const next = ((i + 1) % sampleCount) * 2
-        indices.push(current, current + 1, next, current + 1, next + 1, next)
+        vertices.push(
+            left.x, left.y, left.z,
+            right.x, right.y, right.z,
+            nextLeft.x, nextLeft.y, nextLeft.z,
+            nextRight.x, nextRight.y, nextRight.z
+        )
+        for (let vertex = 0; vertex < 4; vertex++) {
+            colors.push(color.r, color.g, color.b)
+        }
+        indices.push(offset, offset + 1, offset + 2, offset + 1, offset + 3, offset + 2)
     }
 
     const geometry = new THREE.BufferGeometry()
     geometry.setAttribute("position", new THREE.Float32BufferAttribute(vertices, 3))
+    geometry.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3))
     geometry.setIndex(indices)
     geometry.computeVertexNormals()
 
     const material = new THREE.MeshBasicMaterial({
-        color: 0x00ffff,
+        color: 0xffffff,
+        vertexColors: true,
         side: THREE.DoubleSide,
-        wireframe: true
+        wireframe: !config.debug.show_road_faces
     })
     const roadMesh = new THREE.Mesh(geometry, material)
     roadMesh.name = "RoadMesh"

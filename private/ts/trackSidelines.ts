@@ -4,31 +4,37 @@ import type { Centerline, Sidelines, ModeNodes, Mode, Point } from "../../shared
 import { config } from "./config"
 const cfg = config.track
 
-type Pivot = {pivot: THREE.Vector3, idx: number, lr: "left" | "right"}
+type Pivot = {
+    pivot: THREE.Vector3, 
+    start: number[], 
+    end: number[], 
+    lr: "left" | "right"
+}
 
 type NearTurn = {
     l: THREE.Vector3[][],
     r: THREE.Vector3[][]
 }
 
-export let debugPivots: THREE.Vector3[]
+export let debugPivots: Pivot[]
+export let debugNearTurn: NearTurn
 
 //FUNCTION - getSideLines()
 export function getSideLines(centerline: Centerline): Sidelines {
     centerline.modeNodes = getSectorNodes(centerline)
     const sidelines: Sidelines = getRawSidelines(centerline, centerline.modeNodes)
     
-
     const nearTurn: NearTurn = getNearTurn(centerline, sidelines)
+    debugNearTurn = nearTurn
 
     const pivots: Pivot[] = getPivots(nearTurn)
-    debugPivots = pivots.map((p) => p.pivot)
+    debugPivots = pivots
 
     pivots.forEach((pivot) => {
         if (pivot.lr == "left") {
-            fixCorner(sidelines.left, nearTurn.l, pivot)
+            fixCorner(sidelines.left, pivot)
         } else {
-            fixCorner(sidelines.right, nearTurn.r, pivot)
+            fixCorner(sidelines.right, pivot)
         }
     })
 
@@ -149,23 +155,24 @@ export function getSideLines(centerline: Centerline): Sidelines {
 
         //fun - calcTurnDist()
         function calcTurnDist(pose: THREE.Vector3, points: Point[]): number {
-            const turns: THREE.Vector3[] = points.map((p) => {return p.pose})
 
             let min = Infinity
-            for (let i = 0; i < turns.length; i++) {
-                const flatPose = pose.clone().setY(0)
-                const flatPoint = turns[i]!.clone().setY(0)
+            for (let i = 0; i < points.length; i++) {
+                const dx = pose.x - points[i]!.pose.x
+                const dz = pose.z - points[i]!.pose.z
 
-                min = Math.min(min, flatPose.distanceTo(flatPoint))
+                min = Math.min(min, dx*dx + dz*dz)
             }
 
-            return min
+            return Math.sqrt(min)
         }
     }
 
     //FUNCTION - getPivots()
     function getPivots(nearTurn: NearTurn): Pivot[] {
         const pivots: Pivot[] = []
+
+        const offset = Math.round((cfg.centerline_samples / centerline.points!.length) / 2)
 
         for (let i = 1; i < nearTurn.l.length; i += 2) {
             const nextIdx = (i + 1) % nearTurn.l.length
@@ -177,21 +184,28 @@ export function getSideLines(centerline: Centerline): Sidelines {
                 nearTurn.r[nextIdx]!.length < 2
             ) continue
 
-            const isLeftTurn: boolean = (
-                nearTurn.l[i]![0]!.distanceTo(nearTurn.l[i]![1]!) < 
-                nearTurn.r[i]![0]!.distanceTo(nearTurn.r[i]![1]!)
-            )
+            const dxL = nearTurn.l[i]![0]!.x - nearTurn.l[i]![1]!.x
+            const dzL = nearTurn.l[i]![0]!.z - nearTurn.l[i]![1]!.z
+            const leftDist = dxL*dxL + dzL*dzL
 
-            if (isLeftTurn) {
+            const dxR = nearTurn.r[i]![0]!.x - nearTurn.r[i]![1]!.x
+            const dzR = nearTurn.r[i]![0]!.z - nearTurn.r[i]![1]!.z
+            const rightDist = dxR*dxR + dzR*dzR
+
+            if (leftDist < rightDist) {
                 const leftEntryCurve = genCornerCurve(nearTurn.l[i]!)
                 const leftExitCurve = genCornerCurve(nearTurn.l[nextIdx]!)
 
                 const pose = calcOverlap(leftEntryCurve, leftExitCurve)
                 if (pose == -1) continue
+                
+                const start = getNearPivot(offset, pose, "left")
+                const end = getNearPivot(start[start.length - 1]! + 1, pose, "left")
 
                 pivots.push({
                     pivot: pose, 
-                    idx: i,
+                    start: start,
+                    end: end,
                     lr: "left"
                 })
             } else {
@@ -201,9 +215,13 @@ export function getSideLines(centerline: Centerline): Sidelines {
                 const pose = calcOverlap(rightEntryCurve, rightExitCurve)
                 if (pose == -1) continue
 
+                const start = getNearPivot(offset, pose, "right")
+                const end = getNearPivot(start[start.length - 1]! + 1, pose, "right")
+
                 pivots.push({
                     pivot: pose, 
-                    idx: i,
+                    start: start,
+                    end: end,
                     lr: "right"
                 })
             }
@@ -279,32 +297,52 @@ export function getSideLines(centerline: Centerline): Sidelines {
                 )
             }
         }
+
+        //fun - getNearPivot()
+        function getNearPivot(sp: number, pose: THREE.Vector3, lr: "left" | "right"): number[] {
+            let inTurn = false
+
+            const minSq = cfg.turn_size.min*cfg.turn_size.min
+            const maxSq = cfg.turn_size.max*cfg.turn_size.max
+            
+            const arr = []
+            for (let i = sp; i < cfg.centerline_samples + sp; i++) {
+                const idx = i % cfg.centerline_samples
+
+                const dx = pose.x - sidelines[lr][idx]!.x
+                const dz = pose.z - sidelines[lr][idx]!.z
+                const dist = dx*dx + dz*dz
+
+                if (dist > minSq && dist < maxSq) {
+                    inTurn = true
+                    arr.push(idx)
+                } else {
+                    if (inTurn) break
+                }
+            }
+
+            return arr
+        }
     }
     //!FUNCTION
 
     //FUNCTION - fixCorner()
     function fixCorner(
         sidePoints: THREE.Vector3[],
-        nearTurnPoints: THREE.Vector3[][], 
         pivot: Pivot
     ): void {
-        const nextIdx = (pivot.idx + 1) % nearTurnPoints.length
 
-        const firstOuterPoint = nearTurnPoints[pivot.idx]![0]!
-        const firstInnerPoint = nearTurnPoints[pivot.idx]![nearTurnPoints[pivot.idx]!.length - 1]!
+        if (pivot.start.length == 0 || pivot.end.length == 0) return
 
-        const lastOuterPoint = nearTurnPoints[nextIdx]![nearTurnPoints[nextIdx]!.length - 1]!
-        const lastInnerPoint = nearTurnPoints[nextIdx]![0]!
-
-        const outerStartIdx = sidePoints.indexOf(firstOuterPoint)
-        const innerStartIdx = sidePoints.indexOf(firstInnerPoint)
+        const outerStartIdx = pivot.start[0]!
+        const innerStartIdx = pivot.start[pivot.start.length - 1]!
         
-        const outerEndIdx = sidePoints.indexOf(lastOuterPoint)
-        const innerEndIdx = sidePoints.indexOf(lastInnerPoint)
+        const outerEndIdx = pivot.end[pivot.end.length - 1]!
+        const innerEndIdx = pivot.end[0]!
 
-        const avgY = (firstOuterPoint.y + lastOuterPoint.y) / 2
+        const avgY = (sidePoints[outerStartIdx]!.y + sidePoints[outerEndIdx]!.y) / 2
 
-        const off = nextIdx == 0 ? Math.floor(cfg.centerline_samples / 2) : 0
+        const off = innerEndIdx < innerStartIdx ? Math.floor(cfg.centerline_samples / 2) : 0
         const offset = (i: number): number => {
             return (i + off) % sidePoints.length
         }
@@ -341,7 +379,9 @@ export function getSideLines(centerline: Centerline): Sidelines {
             offset: (i: number) => number
         ): void {
             for (let i = offset(innerStartIdx + 1); i <= offset(innerEndIdx - 1); i++) {
-                sidePoints[offset(i)]!.copy(pivot)
+                sidePoints[offset(i)]!.x = pivot.x
+                sidePoints[offset(i)]!.z = pivot.z
+
                 sidePoints[offset(i)]!.y = avgY
             }
         }
@@ -429,8 +469,8 @@ export function getSideLines(centerline: Centerline): Sidelines {
             offset: (i: number) => number
         ): void {
 
-            const farOuterStartIdx = outerStartIdx - cfg.turn_smoothness
-            const farOuterEndIdx = outerEndIdx + cfg.turn_smoothness + 1
+            const farOuterStartIdx = outerStartIdx - cfg.turn_smoothness * 2
+            const farOuterEndIdx = outerEndIdx + cfg.turn_smoothness * 2 + 1
             
             const startDY = pivot.y - sidePoints[innerStartIdx]!.y
             const endDY = sidePoints[innerEndIdx]!.y - pivot.y
@@ -439,12 +479,12 @@ export function getSideLines(centerline: Centerline): Sidelines {
                 if (i <= offset(innerStartIdx)) {
 
                     const t = (i - offset(farOuterStartIdx)) / (offset(innerStartIdx) - offset(farOuterStartIdx))
-                    sidePoints[offset(i)]!.y += startDY * (-4*t*t + 5*t)
+                    sidePoints[offset(i)]!.y += startDY * (-2*t*t + 3*t)
                     
                 } else if (i >= offset(innerEndIdx)) {
 
                     const t = 1 - (i - offset(innerEndIdx)) / (offset(farOuterEndIdx) - offset(innerEndIdx))
-                    sidePoints[offset(i)]!.y -= endDY * (-4*t*t + 5*t)
+                    sidePoints[offset(i)]!.y -= endDY * (-2*t*t + 3*t)
                 }
             }
         }

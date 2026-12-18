@@ -272,7 +272,7 @@ settings:
     default: 20
 
 debug:
-  insta_ready: true
+  insta_ready: false
 
   show_segments: false
 
@@ -300,8 +300,8 @@ debug:
     x: 0
     y: 800
     z: 0
-    tx: 0
-    ty: 0 
+    tx: 0 
+    ty: 0
     tz: 0
 
   camera_follow: false
@@ -326,7 +326,8 @@ debug:
   #middleCross 1797364428388
   #curvetta 1797507007102
 
+  #pivotInCulo 1797501980857
+
   #buggone 1796482309690
-  #buggo2 1797501980857
-  debug_seed: 1797507007102
+  debug_seed: 1796137488326
   lock_seed: false

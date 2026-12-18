@@ -4,12 +4,11 @@ import { updateInfos, closeSideBar } from "./UI"
 import { lobbyInit, isLobbyCode, isLobbyJoinable, joinLobby, clearLobby} from "./lobby"
 import { gameSceneInit } from "./game"
 import { buildTerrainMesh, buildObjectsLOD, buildRoadVisuals } from "./worldVisuals"
-import { debugShowPoints, debugShowSegments, debugShowCenterline, debugShowSidelines, debugShowPivots, debugShowObjectsPoints } from "./debug"
+import { debugShowPoints, debugShowSegments, debugShowCenterline, debugShowSidelines, debugShowPivots, debugShowObjectsPoints, debugShowRoadMesh } from "./debug"
 import { changeReadyState } from "./lobby"
 import type { Mode, Point, RoomState, Segment, SerializedTrackData, TrackData, WorldManifest, WorldObject } from "../../shared/types"
 
 import { config } from "../../shared/YAMLConfigs"
-import type { World } from "@dimforge/rapier3d-compat"
 
 //SECTION - Initialization
 socket.emit("ping", Date.now())
@@ -125,7 +124,7 @@ function buildVisualWorld(manifest: WorldManifest): void {
         buildObjectsLOD(objects, scene)
     }
 
-    if (config.debug.show_road_mesh || config.debug.show_road_faces) {
+    if (config.debug.show_road_faces) {
         buildRoadVisuals(track, scene)
     }
 
@@ -221,6 +220,8 @@ function debug(manifest: WorldManifest): void {
     
     if (config.debug.show_object_points) debugShowObjectsPoints(objects, scene)
 
+    if (config.debug.show_road_mesh) debugShowRoadMesh(track.sidelines, manifest.debug.trackNearTurn, scene)
+
     //note - debugShowPoints
     if (config.debug.show_points) {
         const debugPoints: Point[] = manifest.debug.trackPoints.map((point): Point => {
@@ -248,7 +249,7 @@ function debug(manifest: WorldManifest): void {
     //note - debugShowPivots
     if (config.debug.show_pivots) {
         const debugPivots: THREE.Vector3[] = manifest.debug.trackPivots.map((pivot) => {
-            return new THREE.Vector3(pivot.x, pivot.y, pivot.z)
+            return new THREE.Vector3(pivot.pivot.x, pivot.pivot.y, pivot.pivot.z)
         })
 
         debugShowPivots(debugPivots, track.centerlinePoses, scene)

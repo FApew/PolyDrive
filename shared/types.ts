@@ -93,7 +93,16 @@ export type WorldObject = {
 export type Debug = {
     trackPoints: Point[],
     trackSegments: Segment[],
-    trackPivots: THREE.Vector3[]
+    trackPivots: {
+        pivot: THREE.Vector3, 
+        start: number[], 
+        end: number[], 
+        lr: "left" | "right"
+    }[],
+    trackNearTurn: {
+        l: THREE.Vector3[][],
+        r: THREE.Vector3[][]
+    }
 }
 
 export type WorldManifest = {
